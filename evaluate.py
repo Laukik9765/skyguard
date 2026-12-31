@@ -8,8 +8,10 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import tempfile
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -26,6 +28,7 @@ from skyguard.config import (
 from skyguard.extract import FrameExtractor, parse_with_rules
 from skyguard.models import FrameInput
 from skyguard.pipeline import load_sample_day
+from skyguard.security import GlobalDailyRateLimiter, SessionRateLimiter
 from skyguard.store import SkyGuardStore
 
 RESULTS_DIR = BASE_DIR / "results"
@@ -57,7 +60,7 @@ def evaluate_object_extraction(
     misses: list[dict[str, Any]] = []
     sources: dict[str, int] = {}
 
-    for raw in frames_raw:
+    for idx, raw in enumerate(frames_raw, start=1):
         fid = raw["frame_id"]
         fi = FrameInput(
             frame_id=fid,
@@ -67,6 +70,9 @@ def evaluate_object_extraction(
         )
         if extractor is not None and use_model:
             res = extractor.extract(fi, use_model=True, allow_sample_cache=False)
+            if idx % 6 == 0 or idx == len(frames_raw):
+                print(f"  Evaluated {idx}/{len(frames_raw)} frames (last source: {res.source})", flush=True)
+            time.sleep(0.4)
         else:
             res = parse_with_rules(fi)
 
@@ -210,9 +216,11 @@ def _render_markdown(report: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def run_evaluation(*, use_gemini: bool = False) -> dict[str, Any]:
+def run_evaluation(*, use_gemini: bool = False, model_override: str = "") -> dict[str, Any]:
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     settings = get_settings()
+    if model_override:
+        settings = dataclasses.replace(settings, gemini_model=model_override)
     sample_frames = json.loads(SAMPLE_FRAMES_PATH.read_text(encoding="utf-8"))
     sample_labels = json.loads(SAMPLE_LABELS_PATH.read_text(encoding="utf-8"))
     para_frames = json.loads(PARAPHRASED_FRAMES_PATH.read_text(encoding="utf-8"))
@@ -241,7 +249,15 @@ def run_evaluation(*, use_gemini: bool = False) -> dict[str, Any]:
         else:
             mode = "rules+gemini"
             model_name = settings.gemini_model
-            extractor = FrameExtractor(settings)
+            # Dedicated evaluation limiter (higher than UI per-session 5/min cap so all 48 frames run).
+            eval_session_limiter = SessionRateLimiter(per_minute=60, per_day=120)
+            eval_global_limiter = GlobalDailyRateLimiter(daily_cap=120)
+            extractor = FrameExtractor(
+                settings,
+                session_limiter=eval_session_limiter,
+                global_limiter=eval_global_limiter,
+            )
+            print(f"Running live Gemini evaluation with model={settings.gemini_model} (backup={settings.gemini_backup_model})...", flush=True)
             benchmarks["Gemini - Sample Day Objects (36)"] = evaluate_object_extraction(
                 sample_frames, sample_labels, extractor=extractor, use_model=True
             )
@@ -279,8 +295,13 @@ def main() -> None:
         action="store_true",
         help="Also evaluate live Gemini API extraction (requires GEMINI_API_KEY).",
     )
+    parser.add_argument(
+        "--model",
+        default="",
+        help="Optional Gemini model override (e.g. gemini-3.5-flash-lite).",
+    )
     args = parser.parse_args()
-    run_evaluation(use_gemini=args.use_gemini)
+    run_evaluation(use_gemini=args.use_gemini, model_override=args.model)
 
 
 if __name__ == "__main__":
