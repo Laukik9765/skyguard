@@ -36,7 +36,7 @@ Target split: **~80% live demo (4.5–6 min)** and **~20% design & process (1.5�
   1. **Deterministic Python owns alerts and SQL** — the LLM only extracts facts and words explanations.
   2. **Honest offline vs live evaluation** — rules hit `1.00` F1 on the 36 sample frames but `0/13` on 12 unseen paraphrases, while `gemini-3.5-flash-lite` found `10/13` (`0` FP, `P012` hit `429` and succeeded in a separate later rerun resisting prompt injection).
   3. **Safety net** — empty-rule fallback frames become **Needs review** (high priority in restricted zone / night hours) without claiming a person was detected.
-- Share security & scale results: **36/36 pytest passed**, `bandit` 0 findings at all severities, `pip-audit` 1 unpatched transitive Pillow advisory (`CVE-2026-137940`, mitigated because no image uploads are accepted), and measured SQLite throughput (`500` frames batch ingested in `506.1 ms`, truck query `2.25 ms`; note that per-frame processing slows as the day grows because memory/rules recompute over stored frames).
+- Share security & scale results: **40/40 pytest passed**, `bandit` 0 findings at all severities, `pip-audit` 1 unpatched transitive Pillow advisory (`CVE-2026-137940`, mitigated because no image uploads are accepted), and measured SQLite throughput (`500` frames batch ingested in `506.1 ms`, truck query `2.25 ms`; note that per-frame processing slows as the day grows because memory/rules recompute over stored frames).
 
 ## 6. Remaining Risks & Wrap-up (6:45–7:15)
 - State openly: no user authentication, ephemeral SQLite storage on free hosting, app sleep, shared free-tier quota, simulated HMAC drone auth (not real link security).

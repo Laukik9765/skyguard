@@ -41,7 +41,7 @@ def test_1_was_were_there_not_treated_as_zone_reference(tmp_path: Path) -> None:
     ans_were, _ = answer_followup("Were there any alerts?", store, context=ctx)
     assert ans_were.intent == "alerts_query"
     assert not ans_were.answer.lower().startswith("found 5 alert(s) at main gate:")
-    assert ans_were.answer.startswith("Found 13 alert(s):")
+    assert ans_were.answer.startswith("Found 12 alert(s):")
     assert "F028" in ans_were.cited_frame_ids  # restricted zone alert must be included!
 
     # Existential "was there" with NO prior context must NOT ask "which zone do you mean by 'there'?"

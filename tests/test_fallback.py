@@ -74,7 +74,7 @@ def test_store_in_memory_fallback_when_disk_path_unusable(tmp_path: Path) -> Non
     stats = load_sample_day(store, settings, FrameExtractor(settings))
     assert stats["frames_total"] == 36
     assert store.count_frames() == 36
-    assert len(store.list_alerts()) == 13
+    assert len(store.list_alerts()) == 12
 
 
 def test_missing_telemetry_file_falls_back_without_crashing(tmp_path: Path) -> None:

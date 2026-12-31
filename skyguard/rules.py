@@ -19,6 +19,7 @@ from skyguard.config import (
     REPEAT_ENTRY_THRESHOLD,
     RESTRICTED_CRITICAL_PEOPLE_COUNT,
     SUSPICIOUS_ACTIVITY_KEYWORDS,
+    SUSPICIOUS_ACTIVITY_PATTERNS,
     SUSPICIOUS_CRITICAL_KEYWORDS,
 )
 from skyguard.extract import is_negated_clause, split_clauses
@@ -344,13 +345,22 @@ def evaluate_all_alerts(
             )
         )
 
-    # 9. Suspicious activity (configurable deterministic keywords, clause-scoped negation)
+    # 9. Suspicious activity (configurable deterministic keywords & bounded patterns, clause-scoped negation).
+    # One incident, one alert: if a frame is already covered by a restricted_zone alert, fold the detail
+    # into that existing alert's explanation instead of creating a duplicate alert.
+    restricted_alert_by_frame: dict[str, int] = {}
+    for idx, existing_alert in enumerate(alerts):
+        if existing_alert.rule == "restricted_zone":
+            for efid in existing_alert.evidence_frame_ids:
+                restricted_alert_by_frame[efid] = idx
+
     for frame in ordered_frames:
         ts = datetime.fromisoformat(frame["timestamp"])
         fid = str(frame["frame_id"])
         zone = str(frame["zone"])
         desc = str(frame.get("description", ""))
         matched_keywords: list[str] = []
+        pattern_critical = False
         for clause in split_clauses(desc):
             if is_negated_clause(clause):
                 continue
@@ -358,36 +368,56 @@ def evaluate_all_alerts(
             for kw in SUSPICIOUS_ACTIVITY_KEYWORDS:
                 if re.search(rf"\b{re.escape(kw)}\b", cl) and kw not in matched_keywords:
                     matched_keywords.append(kw)
-        if matched_keywords:
-            # Collapse climb/climbing and break-in variants cleanly for readability
-            primary = matched_keywords[0]
-            severity: Severity = (
-                "Critical"
-                if any(kw in SUSPICIOUS_CRITICAL_KEYWORDS for kw in matched_keywords)
-                else "High"
+            for pat, label, pat_sev in SUSPICIOUS_ACTIVITY_PATTERNS:
+                if re.search(pat, cl) and label not in matched_keywords:
+                    matched_keywords.append(label)
+                    if pat_sev == "Critical":
+                        pattern_critical = True
+        if not matched_keywords:
+            continue
+
+        is_critical = pattern_critical or any(
+            kw in SUSPICIOUS_CRITICAL_KEYWORDS for kw in matched_keywords
+        )
+        kw_list = ", ".join(dict.fromkeys(matched_keywords))
+
+        # Fold into existing restricted_zone alert for the same frame (one incident = one alert)
+        if fid in restricted_alert_by_frame:
+            a_idx = restricted_alert_by_frame[fid]
+            base = alerts[a_idx]
+            detail = f" Additional suspicious-activity detail ({fid}): matched [{kw_list}]."
+            new_sev: Severity = "Critical" if (base.severity == "Critical" or is_critical) else base.severity
+            alerts[a_idx] = base.model_copy(
+                update={
+                    "severity": new_sev,
+                    "explanation": (base.explanation + detail)[:400],
+                }
             )
-            kw_list = ", ".join(dict.fromkeys(matched_keywords))
-            inc_key = f"suspicious_activity:{zone}:{ts.isoformat(timespec='minutes')}:{fid}"
-            alerts.append(
-                _build_alert(
-                    incident_key=inc_key,
-                    rule="suspicious_activity",
-                    severity=severity,
-                    timestamp=ts,
-                    last_timestamp=ts,
-                    zone=zone,  # type: ignore[arg-type]
-                    title=f"Suspicious activity at {zone} ({primary})",
-                    explanation=(
-                        f"Matched configured suspicious-activity keyword(s) [{kw_list}] "
-                        f"in frame {fid} at {zone}."
-                    ),
-                    recommended_action=(
-                        "Respond immediately and contact local security or emergency services if unsafe."
-                        if severity == "Critical"
-                        else f"Inspect {zone} promptly and review frame {fid} for safety risks."
-                    ),
-                    evidence_frame_ids=[fid],
-                )
+            continue
+
+        primary = matched_keywords[0]
+        severity: Severity = "Critical" if is_critical else "High"
+        inc_key = f"suspicious_activity:{zone}:{ts.isoformat(timespec='minutes')}:{fid}"
+        alerts.append(
+            _build_alert(
+                incident_key=inc_key,
+                rule="suspicious_activity",
+                severity=severity,
+                timestamp=ts,
+                last_timestamp=ts,
+                zone=zone,  # type: ignore[arg-type]
+                title=f"Suspicious activity at {zone} ({primary})",
+                explanation=(
+                    f"Matched configured suspicious-activity keyword(s) [{kw_list}] "
+                    f"in frame {fid} at {zone}."
+                ),
+                recommended_action=(
+                    "Respond immediately and contact local security or emergency services if unsafe."
+                    if severity == "Critical"
+                    else f"Inspect {zone} promptly and review frame {fid} for safety risks."
+                ),
+                evidence_frame_ids=[fid],
             )
+        )
 
     return alerts

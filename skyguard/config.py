@@ -60,10 +60,14 @@ NIGHT_END_HOUR: Final[int] = 5  # 00:00 <= time < 05:00
 REPEAT_ENTRY_THRESHOLD: Final[int] = 2
 RESTRICTED_CRITICAL_PEOPLE_COUNT: Final[int] = 2
 
-# Configurable deterministic suspicious-activity alert keywords
+# Configurable deterministic suspicious-activity alert keywords & bounded patterns
 SUSPICIOUS_ACTIVITY_KEYWORDS: Final[tuple[str, ...]] = (
     "weapon",
+    "gun",
+    "knife",
+    "knives",
     "breaking in",
+    "breaking into",
     "break-in",
     "break in",
     "climbing",
@@ -73,9 +77,22 @@ SUSPICIOUS_ACTIVITY_KEYWORDS: Final[tuple[str, ...]] = (
 )
 SUSPICIOUS_CRITICAL_KEYWORDS: Final[tuple[str, ...]] = (
     "weapon",
+    "gun",
+    "knife",
+    "knives",
     "breaking in",
+    "breaking into",
     "break-in",
     "break in",
+    "breaking entry",
+)
+# Bounded, non-backtracking phrase patterns: (regex, label, severity)
+SUSPICIOUS_ACTIVITY_PATTERNS: Final[tuple[tuple[str, str, str], ...]] = (
+    (
+        r"\bbreaking\s+(?:a|an|the)\s+(?:[a-z]+\s+){0,2}(?:window|door|lock|glass|fence|gate)\b",
+        "breaking entry",
+        "Critical",
+    ),
 )
 
 # Model & quota limits

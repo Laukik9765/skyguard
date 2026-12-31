@@ -124,9 +124,13 @@ _OBJECT_PATTERNS: tuple[tuple[str, str, ObjectCategory], ...] = (
     ("backpack", "backpack", "other"),
 )
 
-# Simple negation prefixes that suppress detections in that clause only.
+# Simple negation prefixes that suppress detections/keywords in that clause only.
 _NEGATION_CLAUSE_RE = re.compile(
-    r"\b(?:no one|nobody|none|no\s+(?:person|people|workers?|intruders?|vehicles?|cars?|trucks?|vans?|sedans?|motion|activity|objects?|weapons?|smoke|fighting|climbing))\b",
+    r"\b(?:"
+    r"no one|nobody|none|not\s+armed|unarmed|"
+    r"(?:no|zero|without\s+(?:a|an|any)|not\s+(?:a|an|any|one|a\s+single)|isn't\s+(?:a|any)|aren't\s+any|no\s+sign\s+of)\s+"
+    r"(?:person|people|workers?|intruders?|vehicles?|cars?|trucks?|vans?|sedans?|motion|activity|objects?|weapons?|guns?|knives?|knife|smoke|fighting|climbing|armed)"
+    r")\b",
     re.IGNORECASE,
 )
 

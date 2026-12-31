@@ -176,6 +176,7 @@ _NON_OBJECT_QUERY_WORDS: frozenset[str] = frozenset(
         "alert", "alerts", "warning", "warnings", "event", "events",
         "activity", "activities", "frame", "frames", "object", "objects",
         "thing", "things", "motion", "movement", "movements", "issue", "issues",
+        "problem", "problems", "fault", "faults", "error", "errors", "trouble",
         "vehicle", "vehicles", "one", "body", "someone", "anybody", "anything",
         "sign", "signs", "drone", "telemetry", "altitude", "dropout",
     }
@@ -188,7 +189,9 @@ def _asks_unknown_object(ql: str) -> bool:
         return False
     for match in _OBJECT_QUERY_RE.finditer(ql):
         noun = match.group(1).lower()
-        if noun == "drone" and ("telemetry" not in ql and "altitude" not in ql and "signal" not in ql):
+        if noun == "drone" and not any(
+            w in ql for w in ("telemetry", "altitude", "signal", "problem", "issue", "fault", "error", "trouble", "dropout")
+        ):
             return True
         if noun in ("drones",):
             return True
@@ -686,8 +689,17 @@ def _answer_single_turn(
             no_match=False,
         )
 
-    # Intent 5: Telemetry issues
-    if "telemetry" in ql or "altitude" in ql or "dropout" in ql or "spoof" in ql:
+    # Intent 5: Telemetry / drone problems ("Were there any drone problems?")
+    if (
+        "telemetry" in ql
+        or "altitude" in ql
+        or "dropout" in ql
+        or "spoof" in ql
+        or (
+            "drone" in ql
+            and any(w in ql for w in ("problem", "issue", "fault", "error", "trouble", "signal", "alert"))
+        )
+    ):
         alerts = [
             a
             for a in store.list_alerts()
@@ -697,20 +709,27 @@ def _answer_single_turn(
             return QuestionAnswer(
                 question=question,
                 intent="telemetry_issues",
-                answer="No telemetry alerts were recorded.",
+                answer="No telemetry or drone problem alerts were recorded.",
                 no_match=True,
             )
         cited = []
         parts = []
         for a in alerts:
-            ev = verify_citations(a["evidence_frame_ids"], known_ids)
-            cited.extend(ev)
-            parts.append(f"[{a['severity']}] {a['title']}: {a['explanation']}")
+            ev_frames = verify_citations(a["evidence_frame_ids"], known_ids)
+            ev_tel = list(a.get("evidence_telemetry_ids") or [])
+            cited.extend(ev_frames)
+            ev_bits = []
+            if ev_frames:
+                ev_bits.append(f"frames {', '.join(ev_frames)}")
+            if ev_tel:
+                ev_bits.append(f"telemetry {', '.join(ev_tel)}")
+            ev_txt = f" ({', '.join(ev_bits)})" if ev_bits else ""
+            parts.append(f"[{a['severity']}] {a['title']}{ev_txt}: {a['explanation']}")
         matched_frames = [f for f in store.list_frames() if f["frame_id"] in set(cited)]
         return QuestionAnswer(
             question=question,
             intent="telemetry_issues",
-            answer=f"Found {len(alerts)} telemetry-related alert(s): " + " | ".join(parts),
+            answer=f"Found {len(alerts)} telemetry/drone problem alert(s): " + " | ".join(parts),
             cited_frame_ids=verify_citations(cited, known_ids),
             matched_frames=matched_frames,
             no_match=False,
