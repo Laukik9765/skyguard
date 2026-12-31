@@ -7,6 +7,7 @@ from __future__ import annotations
 import csv
 import io
 import secrets
+import textwrap
 from datetime import datetime
 from typing import Any
 
@@ -539,6 +540,48 @@ def _render_frames_tab(store: SkyGuardStore) -> None:
         _render_frame_detail_box(detail)
 
 
+def _render_structured_answer(turn: dict[str, Any]) -> None:
+    """Format an Ask answer cleanly with wrapped plain text and table rows (zero Markdown/HTML)."""
+    raw_answer = format_plain_text_for_ui(turn["answer"], 3000)
+
+    # Split multi-item answers ("Lead: item1; item2; ..." or "Lead: item1 | item2 | ...")
+    header = raw_answer
+    items: list[str] = []
+    if ": " in raw_answer:
+        lead, body = raw_answer.split(": ", 1)
+        if " | " in body:
+            header = lead + ":"
+            items = [part.strip().rstrip(".") for part in body.split(" | ") if part.strip()]
+        elif "; " in body:
+            header = lead + ":"
+            items = [part.strip().rstrip(".") for part in body.split("; ") if part.strip()]
+
+    st.text(textwrap.fill(header, width=88))
+    if items:
+        st.dataframe(
+            [{"#": idx, "Detail": item} for idx, item in enumerate(items, start=1)],
+            width="stretch",
+            hide_index=True,
+        )
+
+    matched = turn.get("matched_frames") or []
+    if matched:
+        st.caption("Matching moments:")
+        st.dataframe(
+            [
+                {
+                    "ID": f["frame_id"],
+                    "Time": str(f["timestamp"])[11:16],
+                    "Place": str(f["zone"]).capitalize(),
+                    "What happened": format_plain_text_for_ui(f["description"], 120),
+                }
+                for f in matched
+            ],
+            width="stretch",
+            hide_index=True,
+        )
+
+
 def _render_ask_tab(store: SkyGuardStore) -> None:
     st.subheader("Ask SkyGuard")
     st.caption(
@@ -593,6 +636,15 @@ def _render_ask_tab(store: SkyGuardStore) -> None:
                     "intent": ans.intent,
                     "source": ans.source,
                     "cited_frame_ids": list(ans.cited_frame_ids),
+                    "matched_frames": [
+                        {
+                            "frame_id": f["frame_id"],
+                            "timestamp": f["timestamp"],
+                            "zone": f["zone"],
+                            "description": f["description"],
+                        }
+                        for f in ans.matched_frames
+                    ],
                     "no_match": ans.no_match,
                 }
             )
@@ -608,10 +660,10 @@ def _render_ask_tab(store: SkyGuardStore) -> None:
     st.caption(f"Your conversation (newest first, {len(history)} message(s)):")
     for turn in reversed(history):
         with st.container(border=True):
-            st.caption(f"You asked:")
-            st.text(format_plain_text_for_ui(turn["question"], MAX_QUESTION_CHARS))
+            st.caption("You asked:")
+            st.text(textwrap.fill(format_plain_text_for_ui(turn["question"], MAX_QUESTION_CHARS), width=88))
             st.caption("SkyGuard answered:")
-            st.text(turn["answer"])
+            _render_structured_answer(turn)
             if turn["cited_frame_ids"]:
                 st.caption(f"Evidence moments: {', '.join(turn['cited_frame_ids'])}")
             elif turn["no_match"]:
