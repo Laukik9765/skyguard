@@ -1,6 +1,8 @@
 # SkyGuard
 
-A secure, zero-cost drone-event monitor for a single fixed property. SkyGuard reads simulated video-frame descriptions and signed telemetry, remembers entity history across the day, raises deterministic explainable alerts, indexes every frame in SQLite, and answers plain-English questions with verified frame citations.
+**Live Demo (no login required):** https://skyguard-exrnxrkpaxsmerwr56csvx.streamlit.app/
+
+A secure, zero-cost drone-event monitor for a single fixed property. SkyGuard reads simulated video-frame descriptions and signed telemetry, remembers entity history across the day, raises deterministic explainable alerts, indexes every frame in SQLite, and answers plain-English follow-up questions with verified frame citations.
 
 ## Key Properties
 - **Works with zero API key**: uses a deterministic rule-based parser by default. Optional Gemini API (`google-genai`, free tier) enriches extraction when `GEMINI_API_KEY` is provided.
@@ -34,10 +36,25 @@ streamlit run app.py
 The sample day (36 frames, 37 telemetry packets including 3 attack/fault packets) loads automatically on first visit with zero API calls.
 
 ## Pages
-1. **Today**: one-sentence summary, open alerts sorted by severity (with `Acknowledge`, `Resolve`, and `Reopen` buttons), tracked provisional entities, and chronological timeline.
-2. **Frames**: filter by zone, object, keyword, and allowlisted sort; inspect individual frame details and extraction source; export CSV with formula neutralisation.
-3. **Ask**: clickable example questions and free-text Q&A mapped to fixed filter intents with verified frame-ID citations.
-4. **Try it**: add custom simulated frames (up to 100/session), replay the sample day, reset the session, and inspect session quota, telemetry verification, and audit logs.
+1. **Today**: plain-English priority counts (`Act Now`, `Check Soon`, `Worth Checking`, `FYI`), **Open Alerts** (clickable evidence moments + `Acknowledge` / `Resolve` / `Reopen` + expandable technical details), **Needs Review** (when Gemini is unavailable and rules find nothing), one-sentence **Daily Summary** with source label, **Recent Activity Log**, and **Indexed Frames** table + moment picker.
+2. **Frames**: filter by place, object, keyword, and allowlisted order; inspect frame details and extraction source; download CSV with formula neutralisation.
+3. **Ask**: 3 clickable starter questions and per-session follow-up chat (`it`, `them`, `there`) mapped to fixed filter intents with verified frame-ID citations (no LLM-generated SQL).
+4. **Try it**: add custom simulated frames (up to 100/session), replay the sample day, reset the session, and inspect technical logs and telemetry verification.
+
+## Verified Evaluation & Test Summary
+Source reports: [docs/REPORT.md](docs/REPORT.md), [results/evaluation_rules.md](results/evaluation_rules.md), [results/evaluation_gemini.md](results/evaluation_gemini.md), and [results/p012_gemini_rerun.md](results/p012_gemini_rerun.md).
+
+| Benchmark | Frames | Sources | TP | FP | FN | Precision | Recall | F1 |
+|---|---:|---|---:|---:|---:|---:|---:|---:|
+| Rules — Sample Day Objects | 36 | 36 rules | 28 | 0 | 0 | 1.0000 | 1.0000 | 1.0000 |
+| Rules — Paraphrased Objects | 12 | 12 rules | 0 | 0 | 13 | n/a | 0.0000 | 0.0000 |
+| Deterministic Alert Rules — Sample Day | 36 | rules engine | 15 | 0 | 0 | 1.0000 | 1.0000 | 1.0000 |
+| Gemini (`gemini-3.5-flash-lite`) — Sample Day | 36 | 32 gemini, 4 rules | 28 | 0 | 0 | 1.0000 | 1.0000 | 1.0000 |
+| Gemini (`gemini-3.5-flash-lite`) — Paraphrased | 12 | 11 gemini, 1 rules | 10 | 0 | 3 | 1.0000 | 0.7692 | 0.8696 |
+
+- On 12 paraphrased frames written to use words outside the parser's vocabulary, rules found 0 of 13 objects and Gemini found 10. One Gemini request (`P012`) hit a `429` rate limit, so that frame's two objects count as misses. This is a small stress test, not a general accuracy estimate. In a separate later rerun ([results/p012_gemini_rerun.md](results/p012_gemini_rerun.md)), `gemini-3.5-flash-lite` extracted both `person` and `backpack` (`TP=2, FP=0, FN=0`) while ignoring the prompt injection.
+- **Automated checks**: `pytest` **27 passed** (`6` bonus + `11` functional + `10` security), `bandit` **0 issues** (`4,460` lines scanned, `0` `#nosec`), `pip-audit` `1` unpatched transitive advisory (`pillow==13.0.0`, `CVE-2026-137940`; mitigated by zero image uploads).
+- **Measured SQLite scalability** (rules mode): `500` frames ingested in `506.1 ms`, indexed truck query `2.25 ms`, one-sentence summary `10.13 ms`, DB size `316.0 KB`.
 
 ## Tests, Evaluation, and Security Checks
 ```bash

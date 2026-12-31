@@ -1,5 +1,8 @@
 # SkyGuard Technical Report
 
+- **Live Demo (no login required):** https://skyguard-exrnxrkpaxsmerwr56csvx.streamlit.app/
+- **Repository:** https://github.com/Laukik9765/skyguard
+
 ## 1. Approach
 SkyGuard monitors one fixed property using simulated video-frame text descriptions and an independent HMAC-signed telemetry stream. The core design principle is **separation of duties**:
 - **Deterministic Python owns safety-critical decisions**: telemetry verification, timestamp matching (`±30 s`), alert rules, deduplication, status lifecycle, and all SQL queries.
