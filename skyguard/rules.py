@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 from collections import defaultdict
 from datetime import datetime
 from typing import Any
@@ -17,7 +18,10 @@ from skyguard.config import (
     NIGHT_START_HOUR,
     REPEAT_ENTRY_THRESHOLD,
     RESTRICTED_CRITICAL_PEOPLE_COUNT,
+    SUSPICIOUS_ACTIVITY_KEYWORDS,
+    SUSPICIOUS_CRITICAL_KEYWORDS,
 )
+from skyguard.extract import is_negated_clause, split_clauses
 from skyguard.memory import EntityHistory
 from skyguard.models import AlertRecord, RuleName, Severity, Zone
 
@@ -339,5 +343,51 @@ def evaluate_all_alerts(
                 evidence_telemetry_ids=[rid],
             )
         )
+
+    # 9. Suspicious activity (configurable deterministic keywords, clause-scoped negation)
+    for frame in ordered_frames:
+        ts = datetime.fromisoformat(frame["timestamp"])
+        fid = str(frame["frame_id"])
+        zone = str(frame["zone"])
+        desc = str(frame.get("description", ""))
+        matched_keywords: list[str] = []
+        for clause in split_clauses(desc):
+            if is_negated_clause(clause):
+                continue
+            cl = clause.lower()
+            for kw in SUSPICIOUS_ACTIVITY_KEYWORDS:
+                if re.search(rf"\b{re.escape(kw)}\b", cl) and kw not in matched_keywords:
+                    matched_keywords.append(kw)
+        if matched_keywords:
+            # Collapse climb/climbing and break-in variants cleanly for readability
+            primary = matched_keywords[0]
+            severity: Severity = (
+                "Critical"
+                if any(kw in SUSPICIOUS_CRITICAL_KEYWORDS for kw in matched_keywords)
+                else "High"
+            )
+            kw_list = ", ".join(dict.fromkeys(matched_keywords))
+            inc_key = f"suspicious_activity:{zone}:{ts.isoformat(timespec='minutes')}:{fid}"
+            alerts.append(
+                _build_alert(
+                    incident_key=inc_key,
+                    rule="suspicious_activity",
+                    severity=severity,
+                    timestamp=ts,
+                    last_timestamp=ts,
+                    zone=zone,  # type: ignore[arg-type]
+                    title=f"Suspicious activity at {zone} ({primary})",
+                    explanation=(
+                        f"Matched configured suspicious-activity keyword(s) [{kw_list}] "
+                        f"in frame {fid} at {zone}."
+                    ),
+                    recommended_action=(
+                        "Respond immediately and contact local security or emergency services if unsafe."
+                        if severity == "Critical"
+                        else f"Inspect {zone} promptly and review frame {fid} for safety risks."
+                    ),
+                    evidence_frame_ids=[fid],
+                )
+            )
 
     return alerts

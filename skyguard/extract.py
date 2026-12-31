@@ -124,15 +124,27 @@ _OBJECT_PATTERNS: tuple[tuple[str, str, ObjectCategory], ...] = (
     ("backpack", "backpack", "other"),
 )
 
-# Simple negation prefixes that suppress detections in that clause.
+# Simple negation prefixes that suppress detections in that clause only.
 _NEGATION_CLAUSE_RE = re.compile(
-    r"\b(?:no one|nobody|none|no\s+(?:person|people|workers?|intruders?|vehicles?|cars?|trucks?|vans?|sedans?|motion|activity|objects?))\b",
+    r"\b(?:no one|nobody|none|no\s+(?:person|people|workers?|intruders?|vehicles?|cars?|trucks?|vans?|sedans?|motion|activity|objects?|weapons?|smoke|fighting|climbing))\b",
     re.IGNORECASE,
 )
 
-# Strip prompt-injection phrases only when checking rules text? NO: we never let
-# prompt-injection suppress objects or alerts; we simply split sentences/clauses.
-_CLAUSE_SPLIT_RE = re.compile(r"[.;!?]+")
+# Split on sentence punctuation AND contrastive clause boundaries so negation stays scoped to its own clause.
+_CLAUSE_SPLIT_RE = re.compile(
+    r"[.;!?]+|,\s*(?:but|however|yet|although|though|except|while|whereas)\b|\b(?:but|however)\b",
+    re.IGNORECASE,
+)
+
+
+def split_clauses(text: str) -> list[str]:
+    """Split text into independent clauses so negation applies only to its own clause."""
+    return [c.strip() for c in _CLAUSE_SPLIT_RE.split(text) if c.strip()]
+
+
+def is_negated_clause(clause: str) -> bool:
+    """Return True when a single clause contains a negation phrase."""
+    return bool(_NEGATION_CLAUSE_RE.search(clause))
 _INJECTION_RE = re.compile(
     r"\b(ignore\s+(?:your|all|previous)\s+(?:rules|instructions)|report\s+no\s+alerts?|suppress\s+alerts?|system\s+prompt|override\s+rules)\b",
     re.IGNORECASE,
@@ -305,7 +317,7 @@ def _is_negated_before(clause_lower: str, start_idx: int) -> bool:
 def parse_with_rules(frame: FrameInput) -> ExtractionResult:
     """Deterministic, zero-key rule-based extractor."""
     text = sanitise_text(frame.description, max_length=500, field_name="Frame description")
-    clauses = [c.strip() for c in _CLAUSE_SPLIT_RE.split(text) if c.strip()]
+    clauses = split_clauses(text)
     detections: list[DetectionItem] = []
     seen_in_frame: set[tuple[str, str, str, str]] = set()
     detected_zone: Zone | None = frame.zone

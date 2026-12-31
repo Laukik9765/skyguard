@@ -50,8 +50,8 @@ flowchart LR
 ## 5. Testing & Security Verification
 All numbers below come from real command runs on 2026-12-31:
 
-- **`pytest -v`**: **27 passed, 0 failed** (`6` bonus tests + `11` functional tests + `10` security tests, covering truck logging, midnight & 6-min loitering, gap threshold, 2 entries with no double counting, duplicate alert suppression, status preservation, negation, object+time search, missing telemetry, altitude spike, empty frames, reconnect persistence, no-key & API-failure fallback, `Needs review` fallback without claiming a person was detected, `precision = "n/a"` when `TP + FP = 0`, one-sentence summary grounding/rejection/updates, follow-up Q&A (`it`, `them`, `there`), SQLi, oversized/empty/control-char inputs, prompt injection, XSS/Markdown plain text & zero `unsafe_allow_html=True`, CSV formula neutralisation, forged/replayed/out-of-order/NaN telemetry, rate limits, session & chat-context isolation/cleanup, secret redaction, invalid model JSON & hallucination rejection).
-- **`bandit -r app.py skyguard evaluate.py -l`**: **0 issues identified** (0 High, 0 Medium, 0 Low; 4,460 lines scanned; 0 `#nosec`).
+- **`pytest -v`**: **36 passed, 0 failed** (`5` regression fixes + `4` fallback tests + `6` bonus tests + `11` functional tests + `10` security tests, covering existential `"was there / were there"` handling, unknown objects returning `no_match`, clause-scoped negation, deterministic configurable `suspicious_activity` alerts, intrusion-first summary order, circuit breaker, in-memory SQLite fallback, missing-telemetry fallback, corrupt-cache fallback, `Needs review` fallback, `precision = "n/a"`, one-sentence summary grounding, follow-up Q&A, and all core/security controls).
+- **`bandit -r app.py skyguard evaluate.py -l`**: **0 issues identified** (0 High, 0 Medium, 0 Low; 4,736 lines scanned; 0 `#nosec`).
 - **`pip-audit`**: **1 advisory** — `pillow==13.0.0` (`CVE-2026-137940`, no fix version yet; transitive dependency of `streamlit`). Mitigated by having zero image uploads/parsing.
 - **Streamlit `AppTest` smoke test**: verified initial load (`Open Alerts → Daily Summary → Recent Activity Log → Indexed Frames`), plain-English top counts (`Act Now (Critical): 4`, `Check Soon (High): 5`, `Worth Checking (Medium): 2`, `FYI (Low): 1`), `Acknowledge` button, evidence frame click-through (`F028`), **Ask** 3 starter examples + follow-up chat (`Any alerts at the main gate?` → `What should I do about them?`), `Try it` custom prompt-injection + XSS frame (`Needs Review (1)`), and `Replay Sample Day`.
 
@@ -73,6 +73,16 @@ Sources: [results/evaluation_rules.md](../results/evaluation_rules.md) (`2026-12
 - **Details**: Deterministic rules excel on known phrasing (F1 `1.0000`). On the 12 paraphrased frames, live `gemini-3.5-flash-lite` achieved `1.0000` precision (zero false positives), `0.7692` recall, and `0.8696` F1. Its only content miss across the 11 paraphrased frames it actually served was `P005` (`"timber skids"` → missed `pallet`, extracted `forklift`). `P012` missed both objects because it hit `429` and fell back to `rules`. In a separate later rerun ([results/p012_gemini_rerun.md](../results/p012_gemini_rerun.md)), `gemini-3.5-flash-lite` extracted both `person` and `backpack` on `P012` (`TP=2, FP=0, FN=0`) while ignoring its prompt injection.
 - **Model availability note**: On 2026-12-31, `gemini-3.8-flash` returned `503 UNAVAILABLE` / `504 DEADLINE_EXCEEDED` (high-demand spike). SkyGuard's automatic backup fallback seamlessly shifted to `gemini-3.5-flash-lite`. Every single miss is recorded verbatim in [results/evaluation_gemini.md](../results/evaluation_gemini.md).
 
+### Post-Fix Evaluation Rerun (Original Labels & Results Unchanged)
+
+Source: [results/evaluation_after_fixes.md](../results/evaluation_after_fixes.md) (`2026-12-31T10:57:05+00:00`, `rules-only`). Because the original labels and recorded `evaluation_rules.*` / `evaluation_gemini.*` files were kept untouched, the new deterministic `suspicious_activity` rule on `F028` (`"climb"`) appears as `1` extra alert (`FP=1`) against the old labels:
+
+| Benchmark | Frames | TP | FP | FN | Precision | Recall | F1 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Rules — Sample Day Objects | 36 | 28 | 0 | 0 | 1.0000 | 1.0000 | 1.0000 |
+| Rules — Paraphrased Objects | 12 | 0 | 0 | 13 | n/a | 0.0000 | 0.0000 |
+| Deterministic Alert Rules — Sample Day | 36 | 15 | 1 | 0 | 0.9375 | 1.0000 | 0.9677 |
+
 ### Measured Local SQLite Scalability Benchmark (Rules Mode, Zero API Calls)
 
 Measured on 2026-12-31 using temporary SQLite databases and deterministic cycling frame templates:
@@ -82,6 +92,8 @@ Measured on 2026-12-31 using temporary SQLite databases and deterministic cyclin
 | `100` | `122.2 ms` | `0.60 ms` (`34` hits) | `2.40 ms` | `124.0 KB` |
 | `300` | `329.8 ms` | `1.37 ms` (`100` hits) | `8.15 ms` | `216.0 KB` |
 | `500` | `506.1 ms` | `2.25 ms` (`168` hits) | `10.13 ms` | `316.0 KB` |
+
+- **Important scaling bottleneck**: **per-frame processing slows as the day grows.** On every ingestion call, `recompute_memory_and_alerts()` reloads stored frames chronologically, updates entity keys across frames that have detections, and re-evaluates all alert rules. For a single-frame custom addition, cost grows roughly linearly with the number of frames already stored today (`O(N)` per new frame, `O(N²)` across `N` sequential single-frame additions). At production volume, switch to incremental entity state updates and windowed alert evaluation.
 
 ## 7. Failures Caught & Fixed During Build
 1. **Hallucination filter too broad (`skyguard/extract.py`)**: Initially matched synonym lists by `det.category == key`, which allowed a hallucinated `"helicopter"` (category `vehicle`) to pass when only a `"sedan"` appeared in the text. Fixed by matching synonyms only by exact `object_type`. Caught by `test_invalid_model_json_and_hallucination_rejected`.

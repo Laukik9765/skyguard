@@ -220,7 +220,12 @@ def _render_markdown(report: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def run_evaluation(*, use_gemini: bool = False, model_override: str = "") -> dict[str, Any]:
+def run_evaluation(
+    *,
+    use_gemini: bool = False,
+    model_override: str = "",
+    output_prefix: str = "",
+) -> dict[str, Any]:
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     settings = get_settings()
     if model_override:
@@ -283,7 +288,7 @@ def run_evaluation(*, use_gemini: bool = False, model_override: str = "") -> dic
         "gemini_note": gemini_note,
     }
 
-    slug = "evaluation_gemini" if (use_gemini and settings.has_api_key) else "evaluation_rules"
+    slug = output_prefix or ("evaluation_gemini" if (use_gemini and settings.has_api_key) else "evaluation_rules")
     json_path = RESULTS_DIR / f"{slug}.json"
     md_path = RESULTS_DIR / f"{slug}.md"
     json_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
@@ -304,8 +309,17 @@ def main() -> None:
         default="",
         help="Optional Gemini model override (e.g. gemini-3.5-flash-lite).",
     )
+    parser.add_argument(
+        "--output-prefix",
+        default="",
+        help="Optional output filename prefix under results/ (preserves previously recorded files).",
+    )
     args = parser.parse_args()
-    run_evaluation(use_gemini=args.use_gemini, model_override=args.model)
+    run_evaluation(
+        use_gemini=args.use_gemini,
+        model_override=args.model,
+        output_prefix=args.output_prefix,
+    )
 
 
 if __name__ == "__main__":

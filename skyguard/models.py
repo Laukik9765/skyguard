@@ -60,6 +60,7 @@ RuleName = Literal[
     "altitude",
     "telemetry_lost",
     "telemetry_rejected",
+    "suspicious_activity",
 ]
 
 

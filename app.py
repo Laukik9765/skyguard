@@ -141,6 +141,8 @@ def _friendly_alert_headline(alert: dict[str, Any]) -> str:
         return str(alert.get("title", "Restricted-zone intrusion")).replace(
             "Restricted-zone intrusion", "Entry into restricted area"
         )
+    if rule == "suspicious_activity":
+        return str(alert.get("title", "Suspicious activity detected"))
     if rule == "loitering":
         return str(alert.get("title", "Person loitering"))
     if rule == "night_presence":

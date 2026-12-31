@@ -60,6 +60,24 @@ NIGHT_END_HOUR: Final[int] = 5  # 00:00 <= time < 05:00
 REPEAT_ENTRY_THRESHOLD: Final[int] = 2
 RESTRICTED_CRITICAL_PEOPLE_COUNT: Final[int] = 2
 
+# Configurable deterministic suspicious-activity alert keywords
+SUSPICIOUS_ACTIVITY_KEYWORDS: Final[tuple[str, ...]] = (
+    "weapon",
+    "breaking in",
+    "break-in",
+    "break in",
+    "climbing",
+    "climb",
+    "fighting",
+    "smoke",
+)
+SUSPICIOUS_CRITICAL_KEYWORDS: Final[tuple[str, ...]] = (
+    "weapon",
+    "breaking in",
+    "break-in",
+    "break in",
+)
+
 # Model & quota limits
 DEFAULT_GEMINI_MODEL: Final[str] = "gemini-3.8-flash"
 DEFAULT_BACKUP_GEMINI_MODEL: Final[str] = "gemini-3.5-flash-lite"

@@ -112,7 +112,7 @@ def test_one_sentence_summary_updates_and_rejects_hallucinated_model_output(tmp_
     def good_reword(base: str) -> str:
         return (
             "Across 36 frames, the Blue Ford F150 truck entered 2 times and exited 2 times, "
-            "people appeared in 8 frames, and 12 open alerts include 4 critical and 5 high led by T021 at main gate."
+            "people appeared in 8 frames, and 13 open alerts include 4 critical and 6 high led by Restricted-zone intrusion at restricted zone."
         )
 
     s_good, src_good = build_day_summary_with_source(store, model_reword=good_reword)
@@ -133,7 +133,7 @@ def test_one_sentence_summary_updates_and_rejects_hallucinated_model_output(tmp_
 
     # Reject invented zone
     _, src_bad_zone = build_day_summary_with_source(
-        store, model_reword=lambda b: "Across 36 frames, alerts occurred in restricted zone."
+        store, model_reword=lambda b: "Across 36 frames, alerts occurred in warehouse."
     )
     assert src_bad_zone == "rules"
 

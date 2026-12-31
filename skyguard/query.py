@@ -156,6 +156,50 @@ def _has_pronoun(ql: str, word: str) -> bool:
     return bool(re.search(rf"\b{re.escape(word)}\b", ql))
 
 
+def _has_deictic_there(ql: str) -> bool:
+    """True only when 'there' refers to a place, NOT existential 'was there / were there / is there / are there'."""
+    if not _has_pronoun(ql, "there"):
+        return False
+    # Check existential phrasing (unless explicitly preceded by 'who', e.g. 'Who was there after midnight?')
+    if re.search(r"\b(?:was|were|is|are)\s+there\b", ql) and not re.search(
+        r"\bwho\s+(?:was|were|is|are)\s+there\b", ql
+    ):
+        return False
+    return True
+
+
+_OBJECT_QUERY_RE = re.compile(
+    r"\b(?:was\s+there\s+(?:a|an|any)|were\s+there\s+(?:any|some)|show\s+all|any)\s+([a-z][a-z0-9-]{1,30})\b"
+)
+_NON_OBJECT_QUERY_WORDS: frozenset[str] = frozenset(
+    {
+        "alert", "alerts", "warning", "warnings", "event", "events",
+        "activity", "activities", "frame", "frames", "object", "objects",
+        "thing", "things", "motion", "movement", "movements", "issue", "issues",
+        "vehicle", "vehicles", "one", "body", "someone", "anybody", "anything",
+        "sign", "signs", "drone", "telemetry", "altitude", "dropout",
+    }
+)
+
+
+def _asks_unknown_object(ql: str) -> bool:
+    """Return True when the user explicitly queries an object noun not in our vocabulary."""
+    if _extract_object(ql) is not None:
+        return False
+    for match in _OBJECT_QUERY_RE.finditer(ql):
+        noun = match.group(1).lower()
+        if noun == "drone" and ("telemetry" not in ql and "altitude" not in ql and "signal" not in ql):
+            return True
+        if noun in ("drones",):
+            return True
+        if noun in _NON_OBJECT_QUERY_WORDS:
+            continue
+        if noun in ("a", "an", "the", "at", "in", "on", "near", "by", "from", "with", "during", "after", "before"):
+            continue
+        return True
+    return False
+
+
 def _resolve_entity_from_context(
     context: dict[str, Any] | None,
 ) -> tuple[dict[str, str | None] | None, str | None]:
@@ -340,9 +384,9 @@ def answer_followup(
             ctx,
         )
 
-    # Resolve 'there' for zone-less questions ("Who was there after midnight?", "Any alerts there?")
+    # Resolve deictic 'there' for zone-less questions (NEVER treat existential 'was there / were there' as a zone!)
     effective_question = question
-    if _has_pronoun(ql, "there") and _extract_zone(ql) is None:
+    if _has_deictic_there(ql) and _extract_zone(ql) is None:
         prior_zone = ctx.get("zone")
         if not prior_zone:
             return (
@@ -705,6 +749,15 @@ def _answer_single_turn(
 
     # Intent 7: Object / color / make / model / zone filter ("Show all truck events")
     target_obj = _extract_object(ql)
+    if _asks_unknown_object(ql) and not any((color, make, model)):
+        return QuestionAnswer(
+            question=question,
+            intent="no_match",
+            answer="No matching records were found for that object in stored frames.",
+            cited_frame_ids=[],
+            matched_frames=[],
+            no_match=True,
+        )
     if target_obj or color or make or model or zone:
         frames = store.list_frames(
             zone=zone,
@@ -803,6 +856,29 @@ def verify_summary_grounded(candidate: str, facts_text: str) -> bool:
     return True
 
 
+_ALERT_SUMMARY_TIER: dict[str, int] = {
+    "restricted_zone": 0,
+    "suspicious_activity": 0,
+    "night_presence": 0,
+    "loitering": 0,
+    "night_vehicle": 0,
+    "repeat_entry": 1,
+    "altitude": 2,
+    "telemetry_rejected": 2,
+    "telemetry_lost": 2,
+}
+_SEVERITY_RANK: dict[str, int] = {"Critical": 0, "High": 1, "Medium": 2, "Low": 3}
+
+
+def _summary_alert_sort_key(alert: dict[str, Any]) -> tuple[int, int, str]:
+    """Order intrusions/security events before repeat entries and telemetry faults."""
+    return (
+        _ALERT_SUMMARY_TIER.get(str(alert.get("rule", "")), 2),
+        _SEVERITY_RANK.get(str(alert.get("severity", "Low")), 3),
+        str(alert.get("timestamp", "")),
+    )
+
+
 def build_day_summary(store: SkyGuardStore) -> str:
     """Return exactly one plain-English sentence covering vehicles, people, and top alerts."""
     frames = store.list_frames(sort="timestamp_asc")
@@ -839,7 +915,10 @@ def build_day_summary(store: SkyGuardStore) -> str:
         else "no people were detected"
     )
 
-    open_alerts = store.list_alerts(status="open", sort="severity_time")
+    open_alerts = sorted(
+        store.list_alerts(status="open", sort="severity_time"),
+        key=_summary_alert_sort_key,
+    )
     critical_count = sum(1 for a in open_alerts if a["severity"] == "Critical")
     high_count = sum(1 for a in open_alerts if a["severity"] == "High")
     if open_alerts:
