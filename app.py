@@ -25,9 +25,8 @@ from skyguard.pipeline import (
     load_sample_day,
 )
 from skyguard.query import (
-    answer_question,
-    build_day_summary,
-    build_entity_overview,
+    answer_followup,
+    build_day_summary_with_source,
 )
 from skyguard.security import (
     GlobalDailyRateLimiter,
@@ -56,13 +55,12 @@ SEVERITY_COLORS: dict[str, str] = {
 }
 
 EXAMPLE_QUESTIONS: list[str] = [
-    "Show all truck events",
-    "How many times did the blue F150 enter?",
-    "Who was at the main gate after midnight?",
     "What objects were in the video?",
-    "Show critical alerts",
-    "Was telemetry missing or rejected?",
+    "How many times did the F150 enter?",
+    "Any alerts at the main gate?",
 ]
+
+MAX_CHAT_HISTORY_TURNS = 10
 
 
 @st.cache_resource
@@ -145,23 +143,42 @@ def _frames_to_csv_bytes(frames: list[dict[str, Any]]) -> bytes:
     return buf.getvalue().encode("utf-8")
 
 
-def _render_today_tab(store: SkyGuardStore) -> None:
-    st.subheader("Daily Summary")
-    st.write(build_day_summary(store))
+def _render_frame_detail_box(detail: dict[str, Any]) -> None:
+    """Render one frame's details strictly as plain text and table cells."""
+    with st.container(border=True):
+        st.text(f"Frame ID: {detail['frame_id']}")
+        st.text(f"Timestamp: {detail['timestamp']} | Zone: {detail['zone']}")
+        st.text(f"Description: {format_plain_text_for_ui(detail['description'], 500)}")
+        st.text(
+            f"Extraction source: {detail['extraction_source']}"
+            + (f" ({detail['model_name']})" if detail["model_name"] else "")
+        )
+        tel_line = f"Telemetry status: {detail['telemetry_status']}"
+        if detail["telemetry_record_id"]:
+            tel_line += f" | Record: {detail['telemetry_record_id']}"
+        if detail["telemetry_delta_seconds"] is not None:
+            tel_line += f" | Delta: {detail['telemetry_delta_seconds']:.1f} s"
+        if detail["altitude"] is not None:
+            tel_line += f" | Altitude: {detail['altitude']:.1f} m"
+        st.text(tel_line)
+        if detail["disagreement"]:
+            st.warning(f"Rules/model disagreement: {detail['disagreement_note']}")
+        if detail.get("needs_review"):
+            st.warning(detail.get("review_reason") or "Needs review.")
+        if detail["detections"]:
+            st.caption("Extracted detections (provisional entity matching):")
+            st.dataframe(detail["detections"], width="stretch", hide_index=True)
+        else:
+            st.caption("No objects detected in this frame.")
 
+
+def _render_today_tab(store: SkyGuardStore) -> None:
     all_alerts = store.list_alerts(sort="severity_time")
     open_alerts = [a for a in all_alerts if a["status"] == "open"]
     other_alerts = [a for a in all_alerts if a["status"] != "open"]
     frames = store.list_frames(sort="timestamp_asc")
-    missing_count = sum(1 for f in frames if f["telemetry_status"] == "missing")
-    rejected_count = sum(1 for a in all_alerts if a["rule"] == "telemetry_rejected")
 
-    c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Frames Indexed", len(frames))
-    c2.metric("Open Alerts", len(open_alerts))
-    c3.metric("Missing Telemetry", missing_count)
-    c4.metric("Rejected Telemetry", rejected_count)
-
+    # 1. Open Alerts (with clickable evidence frame IDs)
     st.subheader("Open Alerts")
     if not open_alerts:
         st.info("No open alerts right now.")
@@ -174,17 +191,23 @@ def _render_today_tab(store: SkyGuardStore) -> None:
                     st.text(f"{alert['title']} — {alert['zone']}")
                 with h2:
                     st.caption(
-                        f"Time: {alert['timestamp'][11:16]} to {alert['last_timestamp'][11:16]} | "
-                        f"Rule: {alert['rule']} | Source: {alert['explanation_source']}"
+                        f"When: {alert['timestamp'][11:16]} to {alert['last_timestamp'][11:16]} | "
+                        f"Where: {alert['zone']} | Rule: {alert['rule']} | Source: {alert['explanation_source']}"
                     )
                 st.text(alert["explanation"])
-                ev_parts = []
-                if alert["evidence_frame_ids"]:
-                    ev_parts.append(f"Frames: {', '.join(alert['evidence_frame_ids'])}")
-                if alert["evidence_telemetry_ids"]:
-                    ev_parts.append(f"Telemetry: {', '.join(alert['evidence_telemetry_ids'])}")
-                st.caption(" | ".join(ev_parts) if ev_parts else "No linked frame IDs")
                 st.caption(f"Recommended action: {alert['recommended_action']}")
+
+                ev_fids = list(alert["evidence_frame_ids"])
+                if ev_fids:
+                    ev_cols = st.columns(min(len(ev_fids) + 1, 6))
+                    ev_cols[0].caption("Evidence frames:")
+                    for idx, fid in enumerate(ev_fids):
+                        if ev_cols[(idx + 1) % len(ev_cols)].button(
+                            fid, key=f"ev_{alert['alert_id']}_{fid}"
+                        ):
+                            st.session_state["sg_selected_frame_id"] = fid
+                elif alert["evidence_telemetry_ids"]:
+                    st.caption(f"Telemetry: {', '.join(alert['evidence_telemetry_ids'])}")
 
                 b1, b2, _ = st.columns([1, 1, 4])
                 if b1.button("Acknowledge", key=f"ack_{alert['alert_id']}"):
@@ -223,35 +246,54 @@ def _render_today_tab(store: SkyGuardStore) -> None:
                 st.text(format_plain_text_for_ui(rf["description"], 500))
                 st.caption(rf.get("review_reason", "Needs review."))
 
-    st.subheader("Tracked Entities (Provisional)")
-    st.caption(
-        "Matches use normalized descriptions (color, make, model, type) without license plates "
-        "or biometrics, so all repeat sightings are provisional."
-    )
-    entities = build_entity_overview(store)
-    if entities:
-        st.dataframe(entities, width="stretch", hide_index=True)
-    else:
-        st.info("No entities tracked yet.")
+    # 2. One-Sentence Day Summary (with source label)
+    st.subheader("Daily Summary")
+    summary_text, summary_source = build_day_summary_with_source(store)
+    st.text(summary_text)
+    st.caption(f"Summary source: {summary_source}")
 
-    st.subheader("Timeline")
-    if frames:
-        timeline_rows = [
-            {
-                "Frame": f["frame_id"],
-                "Time": f["timestamp"][11:16],
-                "Zone": f["zone"],
-                "Objects": ", ".join(d["object_type"] for d in f["detections"]) or "none",
-                "Telemetry": f["telemetry_status"],
-                "Altitude (m)": "" if f["altitude"] is None else f"{f['altitude']:.1f}",
-                "Source": f["extraction_source"],
-                "Description": format_plain_text_for_ui(f["description"], 120),
-            }
-            for f in frames
-        ]
-        st.dataframe(timeline_rows, width="stretch", hide_index=True)
+    missing_count = sum(1 for f in frames if f["telemetry_status"] == "missing")
+    rejected_count = sum(1 for a in all_alerts if a["rule"] == "telemetry_rejected")
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Frames Indexed", len(frames))
+    c2.metric("Open Alerts", len(open_alerts))
+    c3.metric("Missing Telemetry", missing_count)
+    c4.metric("Rejected Telemetry", rejected_count)
+
+    # 3. Recent Activity Log
+    st.subheader("Recent Activity Log")
+    recent_logs = store.list_audit_log(limit=10)
+    if recent_logs:
+        st.dataframe(recent_logs, width="stretch", hide_index=True)
     else:
+        st.info("No activity logged yet.")
+
+    # 4. Links to the Indexed Frames (click through to inspect plain-text frame detail)
+    st.subheader("Indexed Frames")
+    if not frames:
         st.info("No frames stored yet. Use Try it to replay the sample day.")
+        return
+
+    selected_fid = st.session_state.get("sg_selected_frame_id")
+    if selected_fid:
+        sel_detail = store.get_frame(selected_fid)
+        if sel_detail:
+            st.caption(f"Selected frame detail ({selected_fid}):")
+            _render_frame_detail_box(sel_detail)
+            if st.button("Close frame detail", key="close_today_frame_detail"):
+                st.session_state.pop("sg_selected_frame_id", None)
+                st.rerun()
+
+    st.caption("Select any indexed frame ID below to inspect its plain-text record and detections:")
+    cols_per_row = 6
+    for start in range(0, len(frames), cols_per_row):
+        chunk = frames[start : start + cols_per_row]
+        row_cols = st.columns(cols_per_row)
+        for i, fr in enumerate(chunk):
+            label = f"{fr['frame_id']} ({fr['timestamp'][11:16]})"
+            if row_cols[i].button(label, key=f"today_fr_{fr['frame_id']}", width="stretch"):
+                st.session_state["sg_selected_frame_id"] = fr["frame_id"]
+                st.rerun()
 
 
 def _render_frames_tab(store: SkyGuardStore) -> None:
@@ -316,88 +358,84 @@ def _render_frames_tab(store: SkyGuardStore) -> None:
     selected_id = st.selectbox("Select frame", [f["frame_id"] for f in frames])
     detail = store.get_frame(selected_id)
     if detail:
-        with st.container(border=True):
-            st.text(f"Frame ID: {detail['frame_id']}")
-            st.text(f"Timestamp: {detail['timestamp']} | Zone: {detail['zone']}")
-            st.text(f"Description: {format_plain_text_for_ui(detail['description'], 500)}")
-            st.text(
-                f"Extraction source: {detail['extraction_source']}"
-                + (f" ({detail['model_name']})" if detail["model_name"] else "")
-            )
-            tel_line = f"Telemetry status: {detail['telemetry_status']}"
-            if detail["telemetry_record_id"]:
-                tel_line += f" | Record: {detail['telemetry_record_id']}"
-            if detail["telemetry_delta_seconds"] is not None:
-                tel_line += f" | Delta: {detail['telemetry_delta_seconds']:.1f} s"
-            if detail["altitude"] is not None:
-                tel_line += f" | Altitude: {detail['altitude']:.1f} m"
-            st.text(tel_line)
-            if detail["disagreement"]:
-                st.warning(f"Rules/model disagreement: {detail['disagreement_note']}")
-            if detail.get("needs_review"):
-                st.warning(detail.get("review_reason") or "Needs review.")
-            if detail["detections"]:
-                st.caption("Extracted detections (provisional entity matching):")
-                st.dataframe(detail["detections"], width="stretch", hide_index=True)
-            else:
-                st.caption("No objects detected in this frame.")
+        _render_frame_detail_box(detail)
 
 
 def _render_ask_tab(store: SkyGuardStore) -> None:
     st.subheader("Ask SkyGuard")
     st.caption(
-        "Questions map to a fixed set of database filters. No model writes SQL, "
-        "and every cited frame ID is verified against stored records."
+        "Questions map to a fixed set of database filters with short per-session follow-up memory "
+        "('it', 'them', 'there'). No model writes SQL, and every cited frame ID is verified."
     )
 
     if "sg_question" not in st.session_state:
         st.session_state["sg_question"] = EXAMPLE_QUESTIONS[0]
+    if "sg_chat_history" not in st.session_state:
+        st.session_state["sg_chat_history"] = []
+    if "sg_chat_context" not in st.session_state:
+        st.session_state["sg_chat_context"] = {}
 
     st.caption("Example questions:")
     ex_cols = st.columns(3)
     for i, q in enumerate(EXAMPLE_QUESTIONS):
-        if ex_cols[i % 3].button(q, key=f"ex_q_{i}", width="stretch"):
+        if ex_cols[i].button(q, key=f"ex_q_{i}", width="stretch"):
             st.session_state["sg_question"] = q
             st.session_state["sg_run_q"] = True
 
     with st.form("ask_form"):
         question = st.text_input(
-            "Question",
+            "Question or follow-up",
             value=st.session_state["sg_question"],
             max_chars=MAX_QUESTION_CHARS,
-            help=f"Maximum {MAX_QUESTION_CHARS} characters.",
+            help=f"Maximum {MAX_QUESTION_CHARS} characters. Supports 'it', 'them', and 'there' follow-ups.",
         )
-        submitted = st.form_submit_button("Ask")
+        c_sub, c_clr = st.columns([1, 1])
+        submitted = c_sub.form_submit_button("Ask", width="stretch")
+        cleared = c_clr.form_submit_button("Clear Chat", width="stretch")
+
+    if cleared:
+        st.session_state["sg_chat_history"] = []
+        st.session_state["sg_chat_context"] = {}
+        st.rerun()
 
     if submitted or st.session_state.pop("sg_run_q", False):
         st.session_state["sg_question"] = question
         try:
             clean_q = sanitise_question(question)
-            ans = answer_question(clean_q, store)
+            ans, new_ctx = answer_followup(
+                clean_q, store, context=st.session_state["sg_chat_context"]
+            )
+            st.session_state["sg_chat_context"] = new_ctx
+            history = list(st.session_state["sg_chat_history"])
+            history.append(
+                {
+                    "question": clean_q,
+                    "answer": ans.answer,
+                    "intent": ans.intent,
+                    "source": ans.source,
+                    "cited_frame_ids": list(ans.cited_frame_ids),
+                    "no_match": ans.no_match,
+                }
+            )
+            st.session_state["sg_chat_history"] = history[-MAX_CHAT_HISTORY_TURNS:]
         except ValueError as exc:
             st.error(str(exc))
-            return
 
+    history = st.session_state.get("sg_chat_history", [])
+    if not history:
+        st.info("Ask a question or click one of the three examples above.")
+        return
+
+    st.caption(f"Conversation history (this session, last {len(history)} turn(s)):")
+    for turn in reversed(history):
         with st.container(border=True):
-            st.caption(f"Filter intent: {ans.intent} | Source: {ans.source}")
-            st.text(ans.answer)
-            if ans.cited_frame_ids:
-                st.caption(f"Verified cited frame IDs: {', '.join(ans.cited_frame_ids)}")
-            elif ans.no_match:
-                st.info("No stored records matched this question.")
-
-        if ans.matched_frames:
-            rows = [
-                {
-                    "Frame": f["frame_id"],
-                    "Timestamp": f["timestamp"],
-                    "Zone": f["zone"],
-                    "Description": format_plain_text_for_ui(f["description"], 160),
-                    "Source": f["extraction_source"],
-                }
-                for f in ans.matched_frames
-            ]
-            st.dataframe(rows, width="stretch", hide_index=True)
+            st.text(f"Q: {format_plain_text_for_ui(turn['question'], MAX_QUESTION_CHARS)}")
+            st.caption(f"Intent: {turn['intent']} | Source: {turn['source']}")
+            st.text(turn["answer"])
+            if turn["cited_frame_ids"]:
+                st.caption(f"Verified cited frame IDs: {', '.join(turn['cited_frame_ids'])}")
+            elif turn["no_match"]:
+                st.caption("No matching stored records.")
 
 
 def _render_try_tab(store: SkyGuardStore, extractor: FrameExtractor, settings: Any) -> None:
@@ -480,10 +518,16 @@ def _render_try_tab(store: SkyGuardStore, extractor: FrameExtractor, settings: A
     b1, b2 = st.columns(2)
     if b1.button("Replay Sample Day", width="stretch"):
         load_sample_day(store, settings, extractor, reset_first=True)
+        st.session_state["sg_chat_history"] = []
+        st.session_state["sg_chat_context"] = {}
+        st.session_state.pop("sg_selected_frame_id", None)
         st.success("Sample day replayed cleanly (36 frames, signed telemetry verified).")
         st.rerun()
     if b2.button("Reset Session", width="stretch"):
         store.reset_all()
+        st.session_state["sg_chat_history"] = []
+        st.session_state["sg_chat_context"] = {}
+        st.session_state.pop("sg_selected_frame_id", None)
         st.success("Session database cleared.")
         st.rerun()
 
