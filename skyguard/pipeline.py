@@ -226,6 +226,9 @@ def recompute_memory_and_alerts(
             disagreement=bool(existing["disagreement"]),
             disagreement_note=existing["disagreement_note"],
             supported_by_text=bool(existing["supported_by_text"]),
+            needs_review=bool(existing.get("needs_review", 0)),
+            review_priority=str(existing.get("review_priority", "")),  # type: ignore[arg-type]
+            review_reason=str(existing.get("review_reason", "")),
         )
         store.save_frame_bundle(
             fi,

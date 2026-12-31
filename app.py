@@ -205,6 +205,24 @@ def _render_today_tab(store: SkyGuardStore) -> None:
                         store.update_alert_status(alert["alert_id"], "open")
                         st.rerun()
 
+    review_frames = store.list_review_frames()
+    if review_frames:
+        st.subheader(f"Needs Review ({len(review_frames)})")
+        st.caption(
+            "Frames where Gemini was unavailable and rules extracted no objects from a "
+            "non-empty description. No person or object is claimed to be detected."
+        )
+        for rf in review_frames:
+            with st.container(border=True):
+                prio = rf.get("review_priority", "normal")
+                st.badge(
+                    "HIGH PRIORITY — NEEDS REVIEW" if prio == "high" else "NEEDS REVIEW",
+                    color="orange" if prio == "high" else "gray",
+                )
+                st.text(f"{rf['frame_id']} ({rf['timestamp'][11:16]}) — {rf['zone']}")
+                st.text(format_plain_text_for_ui(rf["description"], 500))
+                st.caption(rf.get("review_reason", "Needs review."))
+
     st.subheader("Tracked Entities (Provisional)")
     st.caption(
         "Matches use normalized descriptions (color, make, model, type) without license plates "
@@ -316,6 +334,8 @@ def _render_frames_tab(store: SkyGuardStore) -> None:
             st.text(tel_line)
             if detail["disagreement"]:
                 st.warning(f"Rules/model disagreement: {detail['disagreement_note']}")
+            if detail.get("needs_review"):
+                st.warning(detail.get("review_reason") or "Needs review.")
             if detail["detections"]:
                 st.caption("Extracted detections (provisional entity matching):")
                 st.dataframe(detail["detections"], width="stretch", hide_index=True)
@@ -449,6 +469,8 @@ def _render_try_tab(store: SkyGuardStore, extractor: FrameExtractor, settings: A
                     st.text(f"Telemetry status: {saved['telemetry_status']}")
                     if saved["disagreement"]:
                         st.warning(f"Disagreement flagged: {saved['disagreement_note']}")
+                    if saved.get("needs_review"):
+                        st.warning(saved.get("review_reason") or "Needs review.")
             except ValueError as exc:
                 st.error(str(exc))
             except Exception:

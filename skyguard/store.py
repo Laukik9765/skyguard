@@ -95,7 +95,10 @@ class SkyGuardStore:
                         summary TEXT NOT NULL DEFAULT '',
                         disagreement INTEGER NOT NULL DEFAULT 0 CHECK (disagreement IN (0, 1)),
                         disagreement_note TEXT NOT NULL DEFAULT '',
-                        supported_by_text INTEGER NOT NULL DEFAULT 1 CHECK (supported_by_text IN (0, 1))
+                        supported_by_text INTEGER NOT NULL DEFAULT 1 CHECK (supported_by_text IN (0, 1)),
+                        needs_review INTEGER NOT NULL DEFAULT 0 CHECK (needs_review IN (0, 1)),
+                        review_priority TEXT NOT NULL DEFAULT '' CHECK (review_priority IN ('', 'normal', 'high')),
+                        review_reason TEXT NOT NULL DEFAULT ''
                     )
                     """
                 )
@@ -152,6 +155,16 @@ class SkyGuardStore:
                 )
                 conn.execute("CREATE INDEX IF NOT EXISTS idx_frames_time ON frames(timestamp)")
                 conn.execute("CREATE INDEX IF NOT EXISTS idx_frames_zone ON frames(zone)")
+                # Backfill new review columns safely for pre-existing session SQLite files.
+                existing_cols = {
+                    row["name"] for row in conn.execute("PRAGMA table_info(frames)").fetchall()
+                }
+                if "needs_review" not in existing_cols:
+                    conn.execute("ALTER TABLE frames ADD COLUMN needs_review INTEGER NOT NULL DEFAULT 0")
+                if "review_priority" not in existing_cols:
+                    conn.execute("ALTER TABLE frames ADD COLUMN review_priority TEXT NOT NULL DEFAULT ''")
+                if "review_reason" not in existing_cols:
+                    conn.execute("ALTER TABLE frames ADD COLUMN review_reason TEXT NOT NULL DEFAULT ''")
                 conn.execute("CREATE INDEX IF NOT EXISTS idx_telemetry_time ON telemetry(timestamp)")
                 conn.execute("CREATE INDEX IF NOT EXISTS idx_detections_frame ON detections(frame_id)")
                 conn.execute("CREATE INDEX IF NOT EXISTS idx_detections_object ON detections(object_type)")
@@ -251,8 +264,9 @@ class SkyGuardStore:
                         frame_id, timestamp, zone, description, is_custom,
                         telemetry_record_id, telemetry_status, telemetry_delta_seconds,
                         altitude, extraction_source, model_name, summary,
-                        disagreement, disagreement_note, supported_by_text
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        disagreement, disagreement_note, supported_by_text,
+                        needs_review, review_priority, review_reason
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT(frame_id) DO UPDATE SET
                         timestamp = excluded.timestamp,
                         zone = excluded.zone,
@@ -267,7 +281,10 @@ class SkyGuardStore:
                         summary = excluded.summary,
                         disagreement = excluded.disagreement,
                         disagreement_note = excluded.disagreement_note,
-                        supported_by_text = excluded.supported_by_text
+                        supported_by_text = excluded.supported_by_text,
+                        needs_review = excluded.needs_review,
+                        review_priority = excluded.review_priority,
+                        review_reason = excluded.review_reason
                     """,
                     (
                         frame.frame_id,
@@ -285,6 +302,9 @@ class SkyGuardStore:
                         1 if extraction.disagreement else 0,
                         extraction.disagreement_note,
                         1 if extraction.supported_by_text else 0,
+                        1 if extraction.needs_review else 0,
+                        extraction.review_priority,
+                        extraction.review_reason,
                     ),
                 )
                 conn.execute("DELETE FROM detections WHERE frame_id = ?", (frame.frame_id,))
@@ -643,6 +663,19 @@ class SkyGuardStore:
                 FROM detections d
                 JOIN frames f ON f.frame_id = d.frame_id
                 ORDER BY f.timestamp ASC, d.id ASC
+                """
+            ).fetchall()
+            return [dict(r) for r in rows]
+
+    def list_review_frames(self) -> list[dict[str, Any]]:
+        """Return frames flagged 'Needs review', with high priority first."""
+        with self._connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT * FROM frames
+                WHERE needs_review = 1
+                ORDER BY CASE review_priority WHEN 'high' THEN 0 ELSE 1 END ASC,
+                         timestamp ASC, frame_id ASC
                 """
             ).fetchall()
             return [dict(r) for r in rows]

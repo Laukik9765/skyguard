@@ -14,6 +14,8 @@ from skyguard.config import (
     MODEL_MAX_RETRIES,
     MODEL_RETRY_BACKOFF_SECONDS,
     MODEL_TIMEOUT_SECONDS,
+    NIGHT_END_HOUR,
+    NIGHT_START_HOUR,
     SAMPLE_CACHE_PATH,
     Settings,
 )
@@ -516,6 +518,41 @@ def load_sample_cache(cache_path: Any = None) -> dict[str, dict[str, Any]]:
     return {}
 
 
+def _mark_needs_review_if_needed(
+    frame: FrameInput,
+    rules_res: ExtractionResult,
+) -> ExtractionResult:
+    """When Gemini is unavailable and rules found nothing in non-empty text, flag for review.
+
+    Never claims a person or object was detected; assigns 'high' priority for
+    restricted-zone or night-hour frames (00:00-05:00).
+    """
+    if rules_res.detections or not frame.description.strip():
+        return rules_res
+    is_restricted = frame.zone == "restricted zone"
+    is_night = NIGHT_START_HOUR <= frame.timestamp.hour < NIGHT_END_HOUR
+    priority = "high" if (is_restricted or is_night) else "normal"
+    if is_restricted and is_night:
+        context_note = " High priority: restricted zone during night hours."
+    elif is_restricted:
+        context_note = " High priority: restricted zone."
+    elif is_night:
+        context_note = " High priority: night hours (00:00-05:00)."
+    else:
+        context_note = ""
+    reason = (
+        "Needs review: Gemini was unavailable and rules found no objects in this "
+        f"non-empty description (no person or object claimed).{context_note}"
+    )
+    return rules_res.model_copy(
+        update={
+            "needs_review": True,
+            "review_priority": priority,
+            "review_reason": reason[:240],
+        }
+    )
+
+
 class FrameExtractor:
     """Extracts facts using committed cache, optional Gemini API, or deterministic rules."""
 
@@ -641,21 +678,21 @@ class FrameExtractor:
 
         # 3. Live Gemini call if enabled, key exists, and rate limits allow
         if not use_model or (not self.settings.has_api_key and self._gemini_caller is None):
-            return rules_res
+            return _mark_needs_review_if_needed(frame, rules_res)
 
         allowed, reason = self.session_limiter.allow_and_record()
         if not allowed:
             log_security_event("model_rate_limited", reason)
-            return rules_res
+            return _mark_needs_review_if_needed(frame, rules_res)
 
         if not self.global_limiter.allow_and_record():
             log_security_event("model_global_cap_reached", "fallback=rules")
-            return rules_res
+            return _mark_needs_review_if_needed(frame, rules_res)
 
         payload, used_model = self._call_model_with_retry(frame.description)
         if payload is None:
             log_security_event("model_fallback_rules", f"frame={frame.frame_id}")
-            return rules_res
+            return _mark_needs_review_if_needed(frame, rules_res)
 
         self._runtime_cache[cache_key] = payload
         return merge_rules_and_model(

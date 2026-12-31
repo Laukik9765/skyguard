@@ -134,6 +134,9 @@ class ExtractionResult(BaseModel):
     disagreement: bool = False
     disagreement_note: str = Field(default="", max_length=240)
     supported_by_text: bool = True
+    needs_review: bool = False
+    review_priority: Literal["", "normal", "high"] = ""
+    review_reason: str = Field(default="", max_length=240)
 
 
 class FrameInput(BaseModel):

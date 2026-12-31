@@ -34,15 +34,18 @@ from skyguard.store import SkyGuardStore
 RESULTS_DIR = BASE_DIR / "results"
 
 
-def _precision_recall_f1(tp: int, fp: int, fn: int) -> dict[str, float | int]:
-    precision = tp / (tp + fp) if (tp + fp) > 0 else 1.0
+def _precision_recall_f1(tp: int, fp: int, fn: int) -> dict[str, float | int | None]:
+    precision: float | None = tp / (tp + fp) if (tp + fp) > 0 else None
     recall = tp / (tp + fn) if (tp + fn) > 0 else 1.0
-    f1 = (2 * precision * recall / (precision + recall)) if (precision + recall) > 0 else 0.0
+    if precision is None:
+        f1 = 0.0 if (tp + fp + fn) > 0 else 1.0
+    else:
+        f1 = (2 * precision * recall / (precision + recall)) if (precision + recall) > 0 else 0.0
     return {
         "tp": tp,
         "fp": fp,
         "fn": fn,
-        "precision": round(precision, 4),
+        "precision": round(precision, 4) if precision is not None else None,
         "recall": round(recall, 4),
         "f1": round(f1, 4),
     }
@@ -183,9 +186,10 @@ def _render_markdown(report: dict[str, Any]) -> str:
     ]
     for label, block in report["benchmarks"].items():
         m = block["metrics"]
+        prec_str = "n/a" if m["precision"] is None else f"{m['precision']:.4f}"
         lines.append(
             f"| {label} | {block['frames_evaluated']} | {m['tp']} | {m['fp']} | {m['fn']} | "
-            f"{m['precision']:.4f} | {m['recall']:.4f} | {m['f1']:.4f} |"
+            f"{prec_str} | {m['recall']:.4f} | {m['f1']:.4f} |"
         )
     lines.append("")
 
