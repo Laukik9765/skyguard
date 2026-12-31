@@ -41,12 +41,37 @@ def build_session_db_path(session_id: str, sessions_dir: Path | None = None) -> 
 class SkyGuardStore:
     """Thread-safe-per-connection SQLite repository for SkyGuard."""
 
-    def __init__(self, db_path: Path) -> None:
-        self.db_path = Path(db_path)
-        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+    def __init__(self, db_path: Path | str, *, in_memory: bool = False) -> None:
+        self.is_memory_fallback = in_memory
+        self._mem_conn: sqlite3.Connection | None = None
+        if in_memory:
+            self.db_path = Path(":memory:")
+            conn = sqlite3.connect(
+                ":memory:",
+                timeout=SQLITE_BUSY_TIMEOUT_MS / 1000.0,
+                isolation_level=None,
+                check_same_thread=False,
+            )
+            conn.row_factory = sqlite3.Row
+            conn.execute(f"PRAGMA busy_timeout = {int(SQLITE_BUSY_TIMEOUT_MS)}")
+            conn.execute("PRAGMA foreign_keys = ON")
+            self._mem_conn = conn
+        else:
+            self.db_path = Path(db_path)
+            self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._init_schema()
 
+    @classmethod
+    def create_with_fallback(cls, db_path: Path) -> "SkyGuardStore":
+        """Open a disk SQLite DB, falling back to in-memory SQLite if disk storage fails."""
+        try:
+            return cls(db_path, in_memory=False)
+        except (OSError, sqlite3.Error):
+            return cls(":memory:", in_memory=True)
+
     def _connect(self) -> sqlite3.Connection:
+        if self._mem_conn is not None:
+            return self._mem_conn
         conn = sqlite3.connect(
             str(self.db_path),
             timeout=SQLITE_BUSY_TIMEOUT_MS / 1000.0,

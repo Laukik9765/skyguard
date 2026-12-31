@@ -270,8 +270,19 @@ def load_sample_day(
     if reset_first:
         store.reset_all()
     raw_frames = json.loads(frames_path.read_text(encoding="utf-8"))
-    raw_telemetry = json.loads(telemetry_path.read_text(encoding="utf-8"))
-    _, rejected = ingest_telemetry_stream(raw_telemetry, store, settings)
+    try:
+        raw_telemetry = json.loads(telemetry_path.read_text(encoding="utf-8"))
+        if not isinstance(raw_telemetry, list):
+            raise ValueError("Telemetry file must contain a JSON list.")
+        _, rejected = ingest_telemetry_stream(raw_telemetry, store, settings)
+        telemetry_degraded = False
+    except (OSError, json.JSONDecodeError, ValueError) as exc:
+        # Fallback: never crash or guess telemetry — load frames with telemetry marked 'missing'.
+        log_security_event("sample_telemetry_unavailable", type(exc).__name__)
+        store.log_audit("telemetry_stream_unavailable", "sample", "Loaded frames with missing telemetry fallback.")
+        rejected = []
+        telemetry_degraded = True
+
     stats = ingest_frames_and_run_rules(
         raw_frames,
         store,
@@ -282,6 +293,7 @@ def load_sample_day(
         is_custom=False,
     )
     stats["rejected_telemetry"] = len(rejected)
+    stats["telemetry_degraded"] = int(telemetry_degraded)
     store.log_audit("sample_day_loaded", "sample", f"frames={stats['frames_total']} alerts={stats['alerts_total']}")
     return stats
 

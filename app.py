@@ -21,7 +21,7 @@ from skyguard.config import (
     SESSIONS_DIR,
     get_settings,
 )
-from skyguard.extract import FrameExtractor
+from skyguard.extract import FrameExtractor, ModelCircuitBreaker
 from skyguard.pipeline import (
     ingest_frames_and_run_rules,
     load_sample_day,
@@ -91,16 +91,24 @@ def _bootstrap_session() -> tuple[SkyGuardStore, FrameExtractor, Any]:
         st.session_state["sg_session_id"] = secrets.token_hex(16)
     if "sg_session_limiter" not in st.session_state:
         st.session_state["sg_session_limiter"] = SessionRateLimiter()
+    if "sg_circuit_breaker" not in st.session_state:
+        st.session_state["sg_circuit_breaker"] = ModelCircuitBreaker()
     if "sg_initialized" not in st.session_state:
         st.session_state["sg_initialized"] = False
 
     db_path = build_session_db_path(st.session_state["sg_session_id"])
-    store = SkyGuardStore(db_path)
+    if "sg_store" in st.session_state and getattr(st.session_state["sg_store"], "is_memory_fallback", False):
+        store = st.session_state["sg_store"]
+    else:
+        store = SkyGuardStore.create_with_fallback(db_path)
+        if store.is_memory_fallback:
+            st.session_state["sg_store"] = store
     global_limiter = _get_global_limiter(settings.global_daily_model_cap)
     extractor = FrameExtractor(
         settings,
         session_limiter=st.session_state["sg_session_limiter"],
         global_limiter=global_limiter,
+        circuit_breaker=st.session_state["sg_circuit_breaker"],
     )
 
     if not st.session_state["sg_initialized"]:
@@ -710,6 +718,16 @@ def _render_try_tab(store: SkyGuardStore, extractor: FrameExtractor, settings: A
             f"App-wide remaining: {extractor.global_limiter.remaining()}"
         )
         st.text(
+            "Model circuit breaker: OPEN (failing fast to free rules during cooldown)"
+            if extractor.circuit_breaker.is_open
+            else "Model circuit breaker: closed (normal)"
+        )
+        st.text(
+            "Storage mode: temporary in-memory fallback (disk unavailable)"
+            if store.is_memory_fallback
+            else "Storage mode: isolated per-session SQLite file"
+        )
+        st.text(
             "Telemetry key: simulated demo HMAC key (not real hardware radio security)"
             if settings.telemetry_key_is_demo
             else "Telemetry key: custom environment secret"
@@ -749,16 +767,39 @@ def main() -> None:
     st.caption(
         "Property drone event monitor — simulated data only, do not enter personal information."
     )
+    if store.is_memory_fallback:
+        st.warning(
+            "Temporary memory mode: disk storage was unavailable, so this session won't persist after refresh."
+        )
+    if extractor.circuit_breaker.is_open:
+        st.info(
+            "AI parsing is temporarily paused after repeated errors; SkyGuard is running free rules mode automatically."
+        )
 
     tab_today, tab_frames, tab_ask, tab_try = st.tabs(["Today", "Frames", "Ask", "Try it"])
     with tab_today:
-        _render_today_tab(store)
+        try:
+            _render_today_tab(store)
+        except Exception:
+            st.error("Today view hit a temporary issue. Try reloading the sample day.")
+            if st.button("Reload sample day", key="fallback_reload_today"):
+                load_sample_day(store, settings, extractor, reset_first=True)
+                st.rerun()
     with tab_frames:
-        _render_frames_tab(store)
+        try:
+            _render_frames_tab(store)
+        except Exception:
+            st.error("Frames view hit a temporary issue. Please adjust filters or reload.")
     with tab_ask:
-        _render_ask_tab(store)
+        try:
+            _render_ask_tab(store)
+        except Exception:
+            st.error("Ask view hit a temporary issue. Clear chat and try again.")
     with tab_try:
-        _render_try_tab(store, extractor, settings)
+        try:
+            _render_try_tab(store, extractor, settings)
+        except Exception:
+            st.error("Try it view hit a temporary issue. Refresh the page to continue.")
 
 
 if __name__ == "__main__":

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import threading
 import time
 from typing import Any, Callable
 
@@ -553,6 +554,48 @@ def _mark_needs_review_if_needed(
     )
 
 
+class ModelCircuitBreaker:
+    """Thread-safe circuit breaker: after repeated failures, fail fast to rules during cooldown."""
+
+    def __init__(self, failure_threshold: int = 3, cooldown_seconds: float = 60.0) -> None:
+        self._lock = threading.Lock()
+        self._threshold = max(1, failure_threshold)
+        self._cooldown = max(1.0, cooldown_seconds)
+        self._consecutive_failures = 0
+        self._open_until = 0.0
+
+    def allow_call(self, now: float | None = None) -> bool:
+        current = time.monotonic() if now is None else now
+        with self._lock:
+            if self._open_until > current:
+                return False
+            if self._open_until > 0.0 and self._open_until <= current:
+                # Cooldown expired: allow a probe call (half-open).
+                self._open_until = 0.0
+                self._consecutive_failures = 0
+            return True
+
+    def record_success(self) -> None:
+        with self._lock:
+            self._consecutive_failures = 0
+            self._open_until = 0.0
+
+    def record_failure(self, now: float | None = None) -> bool:
+        """Record a failure; returns True if this call opened the circuit."""
+        current = time.monotonic() if now is None else now
+        with self._lock:
+            self._consecutive_failures += 1
+            if self._consecutive_failures >= self._threshold:
+                self._open_until = current + self._cooldown
+                return True
+            return False
+
+    @property
+    def is_open(self) -> bool:
+        with self._lock:
+            return self._open_until > time.monotonic()
+
+
 class FrameExtractor:
     """Extracts facts using committed cache, optional Gemini API, or deterministic rules."""
 
@@ -562,6 +605,7 @@ class FrameExtractor:
         *,
         session_limiter: SessionRateLimiter | None = None,
         global_limiter: GlobalDailyRateLimiter | None = None,
+        circuit_breaker: ModelCircuitBreaker | None = None,
         cache: dict[str, dict[str, Any]] | None = None,
         gemini_caller: Callable[[str, str], str] | None = None,
     ) -> None:
@@ -570,6 +614,7 @@ class FrameExtractor:
         self.global_limiter = global_limiter or GlobalDailyRateLimiter(
             settings.global_daily_model_cap
         )
+        self.circuit_breaker = circuit_breaker or ModelCircuitBreaker()
         self._cache: dict[str, dict[str, Any]] = cache if cache is not None else load_sample_cache()
         self._runtime_cache: dict[str, ModelExtractionPayload] = {}
         self._gemini_caller = gemini_caller
@@ -689,11 +734,19 @@ class FrameExtractor:
             log_security_event("model_global_cap_reached", "fallback=rules")
             return _mark_needs_review_if_needed(frame, rules_res)
 
+        if not self.circuit_breaker.allow_call():
+            log_security_event("model_circuit_open", f"frame={frame.frame_id} fallback=rules")
+            return _mark_needs_review_if_needed(frame, rules_res)
+
         payload, used_model = self._call_model_with_retry(frame.description)
         if payload is None:
+            opened = self.circuit_breaker.record_failure()
+            if opened:
+                log_security_event("model_circuit_opened", f"frame={frame.frame_id}")
             log_security_event("model_fallback_rules", f"frame={frame.frame_id}")
             return _mark_needs_review_if_needed(frame, rules_res)
 
+        self.circuit_breaker.record_success()
         self._runtime_cache[cache_key] = payload
         return merge_rules_and_model(
             frame,
