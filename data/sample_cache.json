@@ -1,0 +1,595 @@
+{
+  "e7c008e2642a10c329112a551202d558823d4d25b6a378eafe6bed0b5933518f": {
+    "model_name": "rules-seed-cache-v1",
+    "payload": {
+      "detections": [
+        {
+          "object_type": "person",
+          "category": "person",
+          "color": "",
+          "make": "",
+          "model": "",
+          "count": 1,
+          "activity": "standing",
+          "zone": "main gate"
+        }
+      ],
+      "zone": "main gate",
+      "summary": "Detected person at main gate."
+    }
+  },
+  "eb9fe30c7ddb3054685a368dff481091bf1b30c6f9e82db4380afac113011bf5": {
+    "model_name": "rules-seed-cache-v1",
+    "payload": {
+      "detections": [
+        {
+          "object_type": "person",
+          "category": "person",
+          "color": "",
+          "make": "",
+          "model": "",
+          "count": 1,
+          "activity": "pacing",
+          "zone": "main gate"
+        }
+      ],
+      "zone": "main gate",
+      "summary": "Detected person at main gate."
+    }
+  },
+  "4a1978628efaf45dccaf1d613e891dcd3adc5fb7c201ffa899747f8e514b6e34": {
+    "model_name": "rules-seed-cache-v1",
+    "payload": {
+      "detections": [
+        {
+          "object_type": "person",
+          "category": "person",
+          "color": "",
+          "make": "",
+          "model": "",
+          "count": 1,
+          "activity": "waiting",
+          "zone": "main gate"
+        }
+      ],
+      "zone": "main gate",
+      "summary": "Detected person at main gate."
+    }
+  },
+  "231527a57633b1bd895c20228b332f55429ca8164776d1f79d96a06e25d2948f": {
+    "model_name": "rules-seed-cache-v1",
+    "payload": {
+      "detections": [],
+      "zone": "main gate",
+      "summary": "No objects detected at main gate."
+    }
+  },
+  "e7040fcd439f3f215f70a3a80706716ab45b8e8be728f9b64a3a3f14a8d38274": {
+    "model_name": "rules-seed-cache-v1",
+    "payload": {
+      "detections": [
+        {
+          "object_type": "van",
+          "category": "vehicle",
+          "color": "white",
+          "make": "",
+          "model": "",
+          "count": 1,
+          "activity": "entering",
+          "zone": "main gate"
+        }
+      ],
+      "zone": "main gate",
+      "summary": "Detected white van at main gate."
+    }
+  },
+  "f12fcd1b2f0e3c37b834488c82adbd01dff0dd48afd9b39a31d2007499ea6fa6": {
+    "model_name": "rules-seed-cache-v1",
+    "payload": {
+      "detections": [
+        {
+          "object_type": "van",
+          "category": "vehicle",
+          "color": "white",
+          "make": "",
+          "model": "",
+          "count": 1,
+          "activity": "parked",
+          "zone": "parking"
+        }
+      ],
+      "zone": "parking",
+      "summary": "Detected white van at parking."
+    }
+  },
+  "79398890f21fc6db3da3e4f06b15b0a7fa415fcde04e890ac722bdcd1c87c34d": {
+    "model_name": "rules-seed-cache-v1",
+    "payload": {
+      "detections": [
+        {
+          "object_type": "van",
+          "category": "vehicle",
+          "color": "white",
+          "make": "",
+          "model": "",
+          "count": 1,
+          "activity": "exiting",
+          "zone": "main gate"
+        }
+      ],
+      "zone": "main gate",
+      "summary": "Detected white van at main gate."
+    }
+  },
+  "038e0af9f76a8707d048d20a0f11d6f5f0a630ae839141f899031cfe19746d91": {
+    "model_name": "rules-seed-cache-v1",
+    "payload": {
+      "detections": [],
+      "zone": "perimeter",
+      "summary": "No objects detected at perimeter."
+    }
+  },
+  "583baadb6873b8a3256dee2e115d5a599b12ee1ae63781207f208090d3811262": {
+    "model_name": "rules-seed-cache-v1",
+    "payload": {
+      "detections": [],
+      "zone": "parking",
+      "summary": "No objects detected at parking."
+    }
+  },
+  "0a0eb9ea103110e918f431ac9a6a5f0f7e6dd3fc416f5598a458bba2675c2800": {
+    "model_name": "rules-seed-cache-v1",
+    "payload": {
+      "detections": [],
+      "zone": "perimeter",
+      "summary": "No objects detected at perimeter."
+    }
+  },
+  "9a25ba845afc8f4e2441c300c198c23129c444c8f36f3a80064e4f7697fe1cd5": {
+    "model_name": "rules-seed-cache-v1",
+    "payload": {
+      "detections": [
+        {
+          "object_type": "sedan",
+          "category": "vehicle",
+          "color": "silver",
+          "make": "",
+          "model": "",
+          "count": 1,
+          "activity": "parked",
+          "zone": "parking"
+        }
+      ],
+      "zone": "parking",
+      "summary": "Detected silver sedan at parking."
+    }
+  },
+  "9c11e1c5e75b5715f35c582aa511031093b7745d1087b32b8dac822fd9b6c777": {
+    "model_name": "rules-seed-cache-v1",
+    "payload": {
+      "detections": [
+        {
+          "object_type": "truck",
+          "category": "vehicle",
+          "color": "blue",
+          "make": "Ford",
+          "model": "F150",
+          "count": 1,
+          "activity": "entering",
+          "zone": "main gate"
+        }
+      ],
+      "zone": "main gate",
+      "summary": "Detected blue Ford F150 truck at main gate."
+    }
+  },
+  "539af8d94c24c7b18be4632ebff6874e92d5c2240e69a78eb7c612b2339a74c0": {
+    "model_name": "rules-seed-cache-v1",
+    "payload": {
+      "detections": [
+        {
+          "object_type": "truck",
+          "category": "vehicle",
+          "color": "blue",
+          "make": "Ford",
+          "model": "F150",
+          "count": 1,
+          "activity": "passing",
+          "zone": "garage"
+        }
+      ],
+      "zone": "garage",
+      "summary": "Detected blue Ford F150 truck at garage."
+    }
+  },
+  "41c362eabb2c7a5cfa43b856283969c18ded612125539ff41c016761456ec697": {
+    "model_name": "rules-seed-cache-v1",
+    "payload": {
+      "detections": [
+        {
+          "object_type": "truck",
+          "category": "vehicle",
+          "color": "blue",
+          "make": "Ford",
+          "model": "F150",
+          "count": 1,
+          "activity": "parked",
+          "zone": "garage"
+        }
+      ],
+      "zone": "garage",
+      "summary": "Detected blue Ford F150 truck at garage."
+    }
+  },
+  "8c283bb550f9bdfcb23be71366a3651473f96a6bffdf8777df7bd91527a1a3ea": {
+    "model_name": "rules-seed-cache-v1",
+    "payload": {
+      "detections": [
+        {
+          "object_type": "sedan",
+          "category": "vehicle",
+          "color": "silver",
+          "make": "",
+          "model": "",
+          "count": 1,
+          "activity": "parked",
+          "zone": "parking"
+        }
+      ],
+      "zone": "parking",
+      "summary": "Detected silver sedan at parking."
+    }
+  },
+  "3e1ee2cfb8d7e4be825b74a3c433b3127904df267b2074abe628268a19f6622d": {
+    "model_name": "rules-seed-cache-v1",
+    "payload": {
+      "detections": [
+        {
+          "object_type": "truck",
+          "category": "vehicle",
+          "color": "blue",
+          "make": "Ford",
+          "model": "F150",
+          "count": 1,
+          "activity": "exiting",
+          "zone": "main gate"
+        }
+      ],
+      "zone": "main gate",
+      "summary": "Detected blue Ford F150 truck at main gate."
+    }
+  },
+  "35b412cfa0b85a9848db6e92b39dd4c0a0854fb2aa269cb55cc5f585f03ad7ec": {
+    "model_name": "rules-seed-cache-v1",
+    "payload": {
+      "detections": [],
+      "zone": "warehouse",
+      "summary": "No objects detected at warehouse."
+    }
+  },
+  "930c58b0ba67731cfa2671ebe39d9201ea671c30ac09ebcd48b3313d2150db6e": {
+    "model_name": "rules-seed-cache-v1",
+    "payload": {
+      "detections": [
+        {
+          "object_type": "person",
+          "category": "person",
+          "color": "",
+          "make": "",
+          "model": "",
+          "count": 2,
+          "activity": "carrying",
+          "zone": "warehouse"
+        },
+        {
+          "object_type": "crate",
+          "category": "equipment",
+          "color": "",
+          "make": "",
+          "model": "",
+          "count": 2,
+          "activity": "carrying",
+          "zone": "warehouse"
+        }
+      ],
+      "zone": "warehouse",
+      "summary": "Detected 2x person, 2x crate at warehouse."
+    }
+  },
+  "09009eaeebfdc507d048fe028e152c34422c92b27329989f0b0eeab3309ec996": {
+    "model_name": "rules-seed-cache-v1",
+    "payload": {
+      "detections": [
+        {
+          "object_type": "forklift",
+          "category": "vehicle",
+          "color": "red",
+          "make": "",
+          "model": "",
+          "count": 1,
+          "activity": "moving",
+          "zone": "warehouse"
+        },
+        {
+          "object_type": "pallet",
+          "category": "equipment",
+          "color": "",
+          "make": "",
+          "model": "",
+          "count": 1,
+          "activity": "moving",
+          "zone": "warehouse"
+        }
+      ],
+      "zone": "warehouse",
+      "summary": "Detected red forklift, pallet at warehouse."
+    }
+  },
+  "5e396ef5fac2d0e3c65f7ef17f1a509f9dc1989c0d6cce3f8d257202a94310a0": {
+    "model_name": "rules-seed-cache-v1",
+    "payload": {
+      "detections": [
+        {
+          "object_type": "dog",
+          "category": "animal",
+          "color": "",
+          "make": "",
+          "model": "",
+          "count": 1,
+          "activity": "walking",
+          "zone": "perimeter"
+        }
+      ],
+      "zone": "perimeter",
+      "summary": "Detected dog at perimeter."
+    }
+  },
+  "3f0ae34c4eaf5cc84284837dee372746efa233786d177d4b4373d99f9c7a89c9": {
+    "model_name": "rules-seed-cache-v1",
+    "payload": {
+      "detections": [
+        {
+          "object_type": "bicycle",
+          "category": "vehicle",
+          "color": "",
+          "make": "",
+          "model": "",
+          "count": 1,
+          "activity": "riding",
+          "zone": "main gate"
+        }
+      ],
+      "zone": "main gate",
+      "summary": "Detected bicycle at main gate."
+    }
+  },
+  "304c90f88fd809123e74d047319e0c79adae3c5cfa0deda0d224561cf53d8e6b": {
+    "model_name": "rules-seed-cache-v1",
+    "payload": {
+      "detections": [
+        {
+          "object_type": "package",
+          "category": "package",
+          "color": "",
+          "make": "",
+          "model": "",
+          "count": 1,
+          "activity": "unknown",
+          "zone": "garage"
+        }
+      ],
+      "zone": "garage",
+      "summary": "Detected package at garage."
+    }
+  },
+  "575507919527a1feafd1eb75a8c92c22b48087131ebb1d8138c83efaffd753c1": {
+    "model_name": "rules-seed-cache-v1",
+    "payload": {
+      "detections": [],
+      "zone": "perimeter",
+      "summary": "No objects detected at perimeter."
+    }
+  },
+  "b8febdca3335b1c7c24adb9cf4cde8e30cbb5b39ccd7ab6ad9354fa5d59642ad": {
+    "model_name": "rules-seed-cache-v1",
+    "payload": {
+      "detections": [
+        {
+          "object_type": "sedan",
+          "category": "vehicle",
+          "color": "silver",
+          "make": "",
+          "model": "",
+          "count": 1,
+          "activity": "parked",
+          "zone": "parking"
+        }
+      ],
+      "zone": "parking",
+      "summary": "Detected silver sedan at parking."
+    }
+  },
+  "d19ec25b9afa587b75b7ef9dea730ad07682e6a133e23b6a5f4760cdcf1f8f7f": {
+    "model_name": "rules-seed-cache-v1",
+    "payload": {
+      "detections": [
+        {
+          "object_type": "truck",
+          "category": "vehicle",
+          "color": "blue",
+          "make": "Ford",
+          "model": "F150",
+          "count": 1,
+          "activity": "entering",
+          "zone": "main gate"
+        }
+      ],
+      "zone": "main gate",
+      "summary": "Detected blue Ford F150 truck at main gate."
+    }
+  },
+  "05836046768ff60b572700a511839392a61e0ed1cd2cd8ec0e6604b3d5add020": {
+    "model_name": "rules-seed-cache-v1",
+    "payload": {
+      "detections": [
+        {
+          "object_type": "truck",
+          "category": "vehicle",
+          "color": "blue",
+          "make": "Ford",
+          "model": "F150",
+          "count": 1,
+          "activity": "parked",
+          "zone": "garage"
+        }
+      ],
+      "zone": "garage",
+      "summary": "Detected blue Ford F150 truck at garage."
+    }
+  },
+  "850935338c24d54b3c128ecbe8b4025fd15d80da467b4de6f31917e22cf585d1": {
+    "model_name": "rules-seed-cache-v1",
+    "payload": {
+      "detections": [
+        {
+          "object_type": "person",
+          "category": "person",
+          "color": "",
+          "make": "",
+          "model": "",
+          "count": 1,
+          "activity": "inspecting",
+          "zone": "warehouse"
+        }
+      ],
+      "zone": "warehouse",
+      "summary": "Detected person at warehouse."
+    }
+  },
+  "c6b23461cac5b7a9d81a2c1737c1ea4b7470e506bbec63fb21dc5da1e6453a91": {
+    "model_name": "rules-seed-cache-v1",
+    "payload": {
+      "detections": [
+        {
+          "object_type": "person",
+          "category": "person",
+          "color": "",
+          "make": "",
+          "model": "",
+          "count": 2,
+          "activity": "climbing",
+          "zone": "restricted zone"
+        }
+      ],
+      "zone": "restricted zone",
+      "summary": "Detected 2x person at restricted zone."
+    }
+  },
+  "cde06fbd2233d362e3a721233f5acea17d90b3a0ed669ee48123ba7309afe8b7": {
+    "model_name": "rules-seed-cache-v1",
+    "payload": {
+      "detections": [
+        {
+          "object_type": "person",
+          "category": "person",
+          "color": "",
+          "make": "",
+          "model": "",
+          "count": 2,
+          "activity": "walking",
+          "zone": "restricted zone"
+        }
+      ],
+      "zone": "restricted zone",
+      "summary": "Detected 2x person at restricted zone."
+    }
+  },
+  "27089a37c5fc791276d41402a5e4e812f1e534d01933521742873d8966a43677": {
+    "model_name": "rules-seed-cache-v1",
+    "payload": {
+      "detections": [],
+      "zone": "perimeter",
+      "summary": "No objects detected at perimeter."
+    }
+  },
+  "4f2f986b2bab05fdda50c02c278de6ed828afce1ccd51323da00a5523e799776": {
+    "model_name": "rules-seed-cache-v1",
+    "payload": {
+      "detections": [
+        {
+          "object_type": "truck",
+          "category": "vehicle",
+          "color": "blue",
+          "make": "Ford",
+          "model": "F150",
+          "count": 1,
+          "activity": "exiting",
+          "zone": "main gate"
+        }
+      ],
+      "zone": "main gate",
+      "summary": "Detected blue Ford F150 truck at main gate."
+    }
+  },
+  "4fd9a7a18be4bb5b6f1224f3a7780ae1d4b8c56652e94ae98f388ce4c5ebc62b": {
+    "model_name": "rules-seed-cache-v1",
+    "payload": {
+      "detections": [],
+      "zone": "parking",
+      "summary": "No objects detected at parking."
+    }
+  },
+  "32e06208f77097eed0eb50cca1159a170f22c0e15d310b56c7f53b96f20692e9": {
+    "model_name": "rules-seed-cache-v1",
+    "payload": {
+      "detections": [
+        {
+          "object_type": "person",
+          "category": "person",
+          "color": "",
+          "make": "",
+          "model": "",
+          "count": 1,
+          "activity": "carrying",
+          "zone": "restricted zone"
+        },
+        {
+          "object_type": "backpack",
+          "category": "other",
+          "color": "",
+          "make": "",
+          "model": "",
+          "count": 1,
+          "activity": "carrying",
+          "zone": "restricted zone"
+        }
+      ],
+      "zone": "restricted zone",
+      "summary": "Detected person, backpack at restricted zone."
+    }
+  },
+  "25409b483b49c3acece0594b71f86d464d38c907266cd2fb94614acb91fa7653": {
+    "model_name": "rules-seed-cache-v1",
+    "payload": {
+      "detections": [],
+      "zone": "main gate",
+      "summary": "No objects detected at main gate."
+    }
+  },
+  "8be4f07eba12074289602c86a7d85a2f32b0baacc34d1e3ad218d01662d62e37": {
+    "model_name": "rules-seed-cache-v1",
+    "payload": {
+      "detections": [],
+      "zone": "parking",
+      "summary": "No objects detected at parking."
+    }
+  },
+  "d3125a320eed6f73a04673eda4ad7e1499195554f8071a4a851cbacc9d4691a9": {
+    "model_name": "rules-seed-cache-v1",
+    "payload": {
+      "detections": [],
+      "zone": "warehouse",
+      "summary": "No objects detected at warehouse."
+    }
+  }
+}

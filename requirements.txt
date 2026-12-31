@@ -1,0 +1,9 @@
+# Runtime dependencies (pinned exact versions verified with pip-audit)
+streamlit==1.69.0
+google-genai==3.12.0
+pydantic==2.14.4
+
+# Test & security tooling (optional for deployment; install locally to run checks)
+# pytest==9.2.0
+# bandit==1.9.4
+# pip-audit==2.10.1

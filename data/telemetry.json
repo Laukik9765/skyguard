@@ -1,0 +1,372 @@
+[
+  {
+    "record_id": "T001",
+    "drone_id": "DRONE-01",
+    "timestamp": "2026-12-30T00:00:59",
+    "latitude": 37.4224,
+    "longitude": -122.0843,
+    "altitude": 25.5,
+    "zone": "main gate",
+    "signature": "e57e8ed94e70c2efe06511cbb250daea9a21791d89fe5db4cde8c6641ddbdf86"
+  },
+  {
+    "record_id": "T002",
+    "drone_id": "DRONE-01",
+    "timestamp": "2026-12-30T00:04:02",
+    "latitude": 37.4224,
+    "longitude": -122.0843,
+    "altitude": 27.0,
+    "zone": "main gate",
+    "signature": "c9af11cace97d0c91b6d6a8971f7a3185b0ecbc1794453dbede1f85e8dc7989e"
+  },
+  {
+    "record_id": "T003",
+    "drone_id": "DRONE-01",
+    "timestamp": "2026-12-30T00:06:59",
+    "latitude": 37.4224,
+    "longitude": -122.0843,
+    "altitude": 28.5,
+    "zone": "main gate",
+    "signature": "6f82b13c19268a28dfac14ffbfc6137228abe9660e82d679472ebd1298fd685e"
+  },
+  {
+    "record_id": "T004",
+    "drone_id": "DRONE-01",
+    "timestamp": "2026-12-30T00:25:02",
+    "latitude": 37.4224,
+    "longitude": -122.0843,
+    "altitude": 30.0,
+    "zone": "main gate",
+    "signature": "73e3b2a0e59e34ce556bddb117a8fbcd4d6fcf38f55e258198d237217d2a454b"
+  },
+  {
+    "record_id": "T005",
+    "drone_id": "DRONE-01",
+    "timestamp": "2026-12-30T02:14:59",
+    "latitude": 37.4224,
+    "longitude": -122.0843,
+    "altitude": 31.5,
+    "zone": "main gate",
+    "signature": "4df197d4a3c21889466458997f6349036afc6d1dbca72fd34d344d0b12a6a214"
+  },
+  {
+    "record_id": "T006",
+    "drone_id": "DRONE-01",
+    "timestamp": "2026-12-30T02:18:02",
+    "latitude": 37.4218,
+    "longitude": -122.0841,
+    "altitude": 33.0,
+    "zone": "parking",
+    "signature": "a752c5358caf226bd0c80621656a94076a7cae30cddb4c196ab98ccd78da3255"
+  },
+  {
+    "record_id": "T007",
+    "drone_id": "DRONE-01",
+    "timestamp": "2026-12-30T02:25:59",
+    "latitude": 37.4224,
+    "longitude": -122.0843,
+    "altitude": 24.0,
+    "zone": "main gate",
+    "signature": "5a685ba0056996ebad130e8ffbb62a1148fe61a95fa00a53704753969e644d31"
+  },
+  {
+    "record_id": "T008",
+    "drone_id": "DRONE-01",
+    "timestamp": "2026-12-30T03:30:02",
+    "latitude": 37.4226,
+    "longitude": -122.0835,
+    "altitude": 25.5,
+    "zone": "perimeter",
+    "signature": "031ed159298af83507a84bba027dfbab230751865c08f924be8214fcaa223f43"
+  },
+  {
+    "record_id": "T009",
+    "drone_id": "DRONE-01",
+    "timestamp": "2026-12-30T05:59:59",
+    "latitude": 37.4218,
+    "longitude": -122.0841,
+    "altitude": 27.0,
+    "zone": "parking",
+    "signature": "87bdd70cb1876fc213b3e5075f3caa5a420ae9d60afe34f6cf0bc181fd617a68"
+  },
+  {
+    "record_id": "T010",
+    "drone_id": "DRONE-01",
+    "timestamp": "2026-12-30T07:10:02",
+    "latitude": 37.4226,
+    "longitude": -122.0835,
+    "altitude": 28.5,
+    "zone": "perimeter",
+    "signature": "15caea93b6aab713f559f6b695dc599910b7e9d6466779a3a2c0758237b8426f"
+  },
+  {
+    "record_id": "T011",
+    "drone_id": "DRONE-01",
+    "timestamp": "2026-12-30T07:39:59",
+    "latitude": 37.4218,
+    "longitude": -122.0841,
+    "altitude": 30.0,
+    "zone": "parking",
+    "signature": "8dbdd555226d250c5153cf9fc94afcc719b0312a5f80a2be9f065ac6843e64bf"
+  },
+  {
+    "record_id": "T012",
+    "drone_id": "DRONE-01",
+    "timestamp": "2026-12-30T08:15:02",
+    "latitude": 37.4224,
+    "longitude": -122.0843,
+    "altitude": 31.5,
+    "zone": "main gate",
+    "signature": "afeb719836f1a8a15cb368e0d6b900f8b1f41fa06d37302a77819ae905329700"
+  },
+  {
+    "record_id": "T013",
+    "drone_id": "DRONE-01",
+    "timestamp": "2026-12-30T08:18:59",
+    "latitude": 37.4221,
+    "longitude": -122.0838,
+    "altitude": 33.0,
+    "zone": "garage",
+    "signature": "e50c389107cb13801ff00b3379968d8a2ee74629030740e548fb764ed0369c4a"
+  },
+  {
+    "record_id": "T014",
+    "drone_id": "DRONE-01",
+    "timestamp": "2026-12-30T08:25:02",
+    "latitude": 37.4221,
+    "longitude": -122.0838,
+    "altitude": 24.0,
+    "zone": "garage",
+    "signature": "08829ac13839c46fa25b2d61b20e1de8de10b215ebdc18a220656324f64d1cfe"
+  },
+  {
+    "record_id": "T015",
+    "drone_id": "DRONE-01",
+    "timestamp": "2026-12-30T10:29:59",
+    "latitude": 37.4218,
+    "longitude": -122.0841,
+    "altitude": 25.5,
+    "zone": "parking",
+    "signature": "ecfd1b29a3571872730af73f600102bd9728a4034af9f9c25c57ce44f39a38ce"
+  },
+  {
+    "record_id": "T016",
+    "drone_id": "DRONE-01",
+    "timestamp": "2026-12-30T11:05:02",
+    "latitude": 37.4224,
+    "longitude": -122.0843,
+    "altitude": 27.0,
+    "zone": "main gate",
+    "signature": "4a81cee60e5b9d009d1f6d98a300607cf0a0818ebf1f8e37b01f250ba139d903"
+  },
+  {
+    "record_id": "T017",
+    "drone_id": "DRONE-01",
+    "timestamp": "2026-12-30T11:44:59",
+    "latitude": 37.4217,
+    "longitude": -122.0836,
+    "altitude": 28.5,
+    "zone": "warehouse",
+    "signature": "672af160d6b427c23e96bfbb138ffc4c9a91acd8a6656c6e7e5bcfcfea4f1122"
+  },
+  {
+    "record_id": "T018",
+    "drone_id": "DRONE-01",
+    "timestamp": "2026-12-30T12:10:02",
+    "latitude": 37.4217,
+    "longitude": -122.0836,
+    "altitude": 30.0,
+    "zone": "warehouse",
+    "signature": "b72ad308dc5923ef64c4c2d96e9bfad0c8f3d165a3824c58dab6b2a68a7694dd"
+  },
+  {
+    "record_id": "T019",
+    "drone_id": "DRONE-01",
+    "timestamp": "2026-12-30T12:13:59",
+    "latitude": 37.4217,
+    "longitude": -122.0836,
+    "altitude": 31.5,
+    "zone": "warehouse",
+    "signature": "1742e58dd1f0e331ed86381d7e599dfd825c700896d07561fa38be18410fd527"
+  },
+  {
+    "record_id": "T020",
+    "drone_id": "DRONE-01",
+    "timestamp": "2026-12-30T13:00:02",
+    "latitude": 37.4226,
+    "longitude": -122.0835,
+    "altitude": 33.0,
+    "zone": "perimeter",
+    "signature": "473454f3f4f782b993be636a126a27bb3b41c7485867d66b782ae26331182d9d"
+  },
+  {
+    "record_id": "T021",
+    "drone_id": "DRONE-01",
+    "timestamp": "2026-12-30T13:44:59",
+    "latitude": 37.4224,
+    "longitude": -122.0843,
+    "altitude": 24.0,
+    "zone": "main gate",
+    "signature": "add1fb02384a69c4c57522de7fadac7dca422f227b4cf36e80062cea63b6b7d3"
+  },
+  {
+    "record_id": "T022",
+    "drone_id": "DRONE-01",
+    "timestamp": "2026-12-30T14:20:02",
+    "latitude": 37.4221,
+    "longitude": -122.0838,
+    "altitude": 25.5,
+    "zone": "garage",
+    "signature": "e02a32d40e768d21c8a1505032d255d2e6fa17c67e7be500d684eec6dedb28b2"
+  },
+  {
+    "record_id": "T023",
+    "drone_id": "DRONE-01",
+    "timestamp": "2026-12-30T14:49:59",
+    "latitude": 37.4226,
+    "longitude": -122.0835,
+    "altitude": 68.4,
+    "zone": "perimeter",
+    "signature": "a3d2c79b1a6e89944159cf4eba5fc6cf6a0cb05eb32536e4eda5ed8aac6d062e"
+  },
+  {
+    "record_id": "T024",
+    "drone_id": "DRONE-01",
+    "timestamp": "2026-12-30T15:30:02",
+    "latitude": 37.4218,
+    "longitude": -122.0841,
+    "altitude": 28.5,
+    "zone": "parking",
+    "signature": "c5edd35587f968df82092644fbaa09ac836dd1a705e838d3e4576f8a12d988c9"
+  },
+  {
+    "record_id": "T025",
+    "drone_id": "DRONE-01",
+    "timestamp": "2026-12-30T16:09:59",
+    "latitude": 37.4224,
+    "longitude": -122.0843,
+    "altitude": 30.0,
+    "zone": "main gate",
+    "signature": "8714528b512f1f04985472701c17ff4b8624b84bf1b780efab44768009ffc4f3"
+  },
+  {
+    "record_id": "T026",
+    "drone_id": "DRONE-01",
+    "timestamp": "2026-12-30T16:14:02",
+    "latitude": 37.4221,
+    "longitude": -122.0838,
+    "altitude": 31.5,
+    "zone": "garage",
+    "signature": "07a41a6c68ed7ac572c483134d9bed74b239f10bbbad75c5fb7a9ec929acd121"
+  },
+  {
+    "record_id": "T028",
+    "drone_id": "DRONE-01",
+    "timestamp": "2026-12-30T17:40:02",
+    "latitude": 37.4215,
+    "longitude": -122.0834,
+    "altitude": 24.0,
+    "zone": "restricted zone",
+    "signature": "7a886a10b3f96cd0719e2325f6d6ad4ce43c769c6fe73339c5ae5d0ffd122068"
+  },
+  {
+    "record_id": "T029",
+    "drone_id": "DRONE-01",
+    "timestamp": "2026-12-30T17:41:59",
+    "latitude": 37.4215,
+    "longitude": -122.0834,
+    "altitude": 25.5,
+    "zone": "restricted zone",
+    "signature": "5b932212df98bf1e293372e4716c849a41612f6577afaf0ad92954def48f686d"
+  },
+  {
+    "record_id": "T030_BAD",
+    "drone_id": "DRONE-01",
+    "timestamp": "2026-12-30T18:10:02",
+    "latitude": 37.4226,
+    "longitude": -122.0835,
+    "altitude": 27.0,
+    "zone": "perimeter",
+    "signature": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  {
+    "record_id": "T031",
+    "drone_id": "DRONE-01",
+    "timestamp": "2026-12-30T19:04:59",
+    "latitude": 37.4224,
+    "longitude": -122.0843,
+    "altitude": 28.5,
+    "zone": "main gate",
+    "signature": "410078e0c40c3990439f7c5850f8e11a995fad8227ce49df38fed5f35e0dad7c"
+  },
+  {
+    "record_id": "T032",
+    "drone_id": "DRONE-01",
+    "timestamp": "2026-12-30T19:40:02",
+    "latitude": 37.4218,
+    "longitude": -122.0841,
+    "altitude": 30.0,
+    "zone": "parking",
+    "signature": "9b63560eed54a85259b283c9528473f38f918a0582bb5eb1c8b8b54d30ea3a76"
+  },
+  {
+    "record_id": "T021",
+    "drone_id": "DRONE-01",
+    "timestamp": "2026-12-30T13:44:59",
+    "latitude": 37.4224,
+    "longitude": -122.0843,
+    "altitude": 24.0,
+    "zone": "main gate",
+    "signature": "add1fb02384a69c4c57522de7fadac7dca422f227b4cf36e80062cea63b6b7d3"
+  },
+  {
+    "record_id": "T033_JUMP",
+    "drone_id": "DRONE-01",
+    "timestamp": "2026-12-30T19:41:02",
+    "latitude": 37.4718,
+    "longitude": -122.0541,
+    "altitude": 28.0,
+    "zone": "perimeter",
+    "signature": "86222046448723644c6e2508d078dbdc01d1e0d66700eff70b85436dbb705b61"
+  },
+  {
+    "record_id": "T033",
+    "drone_id": "DRONE-01",
+    "timestamp": "2026-12-30T20:14:59",
+    "latitude": 37.4215,
+    "longitude": -122.0834,
+    "altitude": 31.5,
+    "zone": "restricted zone",
+    "signature": "b461bc629d8d7507b67e5beb2f38ec244a3166880662e2cf9d13f876232c7f18"
+  },
+  {
+    "record_id": "T034",
+    "drone_id": "DRONE-01",
+    "timestamp": "2026-12-30T21:15:02",
+    "latitude": 37.4224,
+    "longitude": -122.0843,
+    "altitude": 33.0,
+    "zone": "main gate",
+    "signature": "cdcbc4bdb295f239e9c46ef41ea57bb62242c30168d1884ea7846ee89a4652ef"
+  },
+  {
+    "record_id": "T035",
+    "drone_id": "DRONE-01",
+    "timestamp": "2026-12-30T21:59:59",
+    "latitude": 37.4218,
+    "longitude": -122.0841,
+    "altitude": 24.0,
+    "zone": "parking",
+    "signature": "b8ed378cac65e0a147632f93797ed1048623258e0dd51e2c9d4e40c8beec8f80"
+  },
+  {
+    "record_id": "T036",
+    "drone_id": "DRONE-01",
+    "timestamp": "2026-12-30T23:20:02",
+    "latitude": 37.4217,
+    "longitude": -122.0836,
+    "altitude": 25.5,
+    "zone": "warehouse",
+    "signature": "d9eb9c0363467ee55d749e8aba3378a808852758ba2b5389e11e17ba8cdf9794"
+  }
+]

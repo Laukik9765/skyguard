@@ -1,0 +1,87 @@
+# SkyGuard Technical Report
+
+## 1. Approach
+SkyGuard monitors one fixed property using simulated video-frame text descriptions and an independent HMAC-signed telemetry stream. The core design principle is **separation of duties**:
+- **Deterministic Python owns safety-critical decisions**: telemetry verification, timestamp matching (`±30 s`), alert rules, deduplication, status lifecycle, and all SQL queries.
+- **The optional LLM (`gemini-3.8-flash`, backup `gemini-3.5-flash-lite`) only parses untrusted text into structured facts** inside a strict Pydantic schema, with zero tools, zero secrets, and zero database access.
+
+Because the sample day uses committed cached results (`data/sample_cache.json`) and a rule-based parser backs every frame, the entire application runs reliably with **no API key and zero cost**.
+
+## 2. Architecture
+
+```mermaid
+flowchart LR
+    A["Frame Text (Simulated)"] --> B["Sanitise & Validate"]
+    T["Telemetry Packet"] --> TV["Verify HMAC, Replay, Speed"]
+    TV -->|"Accepted"| TM["Match Nearest (±30s)"]
+    TV -->|"Rejected"| AR["Alert Engine (Critical)"]
+    B --> E["Extract: Cache / Gemini / Rules"]
+    E --> V["Schema & Text Grounding Check"]
+    V --> M["Provisional Entity Memory"]
+    TM --> M
+    M --> AR
+    AR --> DB[("SQLite (per-session)")]
+    DB --> UI["Streamlit UI: Today / Frames / Ask / Try it"]
+    Q["User Question"] --> FI["Fixed Filter Intents"]
+    FI --> DB
+    DB --> C["Verified Frame-ID Citations"]
+    C --> UI
+```
+
+## 3. Assumptions
+- One docked drone (`DRONE-01`) watches six fixed zones: `main gate`, `garage`, `parking`, `warehouse`, `perimeter`, `restricted zone`.
+- Timestamps represent local property time without timezone conversion ambiguity.
+- Night hours are `00:00` inclusive to `05:00` exclusive.
+- Entity matching uses normalised descriptions (`color + make + model + type` or `person:zone`) without license plates or biometrics, so all matches are labeled **provisional**.
+- Missing telemetry is never interpolated or guessed.
+
+## 4. Tool Choices (Free Tier Only)
+- **Python 3.13.15** (compatible with 3.11+) in a local virtual environment.
+- **Streamlit 1.69.0**: rapid, clean, light-theme web UI deployable free on Streamlit Community Cloud.
+- **SQLite (stdlib)**: transactional, indexed, zero-ops relational storage with foreign keys and busy timeout.
+- **Pydantic 2.14.4**: strict runtime schema validation (`extra="forbid"`) for frames, telemetry, detections, and model JSON.
+- **`google-genai` 3.12.0**: official Gemini SDK supporting free-tier `gemini-3.8-flash` and `gemini-3.5-flash-lite` with `response_schema` and millisecond request timeouts.
+- **`pytest` 9.2.0, `bandit` 1.9.4, `pip-audit` 2.10.1**: automated testing, SAST, and dependency vulnerability auditing.
+- Excluded intentionally: LangChain, vector databases, YOLO, Kafka, and paid auth providers.
+
+## 5. Testing & Security Verification
+All numbers below come from real command runs on 2026-12-31:
+
+- **`pytest -v`**: **20 passed, 0 failed** (10 functional tests + 10 security tests, covering truck logging, midnight & 6-min loitering, gap threshold, 2 entries with no double counting, duplicate alert suppression, status preservation, negation, object+time search, missing telemetry, altitude spike, empty frames, reconnect persistence, no-key & API-failure fallback, SQLi, oversized/empty/control-char inputs, prompt injection, XSS/Markdown plain text & zero `unsafe_allow_html=True`, CSV formula neutralisation, forged/replayed/out-of-order/NaN telemetry, rate limits, session isolation & cleanup, secret redaction, invalid model JSON & hallucination rejection).
+- **`bandit -r app.py skyguard evaluate.py -l`**: **0 issues identified** (0 High, 0 Medium, 0 Low; 3,747 lines scanned; 0 `#nosec`).
+- **`pip-audit`**: **1 advisory** — `pillow==13.0.0` (`CVE-2026-137940`, no fix version yet; transitive dependency of `streamlit`). Mitigated by having zero image uploads/parsing.
+- **Streamlit `AppTest` smoke test**: verified initial load (`36` frames, `12` open alerts, `2` missing telemetry, `3` rejected telemetry), `Acknowledge` button (`12 -> 11` open alerts), `Ask` example (`blue F150 -> entered 2 time(s)`), `Try it` custom prompt-injection + XSS frame submission, and `Replay Sample Day`.
+
+## 6. Real Evaluation Results
+Source: [results/evaluation_rules.md](../results/evaluation_rules.md) (generated `2026-12-31T09:21:10+00:00`, mode: `rules-only`, model: `deterministic-rules-v1`).
+
+| Benchmark | Frames | TP | FP | FN | Precision | Recall | F1 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Rules — Sample Day Objects | 36 | 28 | 0 | 0 | 1.0000 | 1.0000 | 1.0000 |
+| Rules — Paraphrased Objects | 12 | 0 | 0 | 13 | 1.0000 | 0.0000 | 0.0000 |
+| Deterministic Alert Rules — Sample Day | 36 | 15 | 0 | 0 | 1.0000 | 1.0000 | 1.0000 |
+
+- **Key finding**: Deterministic rules excel on known phrasing (F1 `1.0000`), but fail completely on unseen paraphrases (`0.0000` recall, e.g. `"lone courier"`, `"cobalt-tinted F-150"`, `"electric cargo dolly"`, `"wandering hound"`, `"two trespassers"`). Every single miss is recorded verbatim in `results/evaluation_rules.md`.
+- **Live Gemini evaluation**: **not yet run** (no `GEMINI_API_KEY` configured in this environment). No Gemini numbers were invented. Run `python evaluate.py --use-gemini` once a key is added to `.env`.
+
+## 7. Failures Caught & Fixed During Build
+1. **Hallucination filter too broad (`skyguard/extract.py`)**: Initially matched synonym lists by `det.category == key`, which allowed a hallucinated `"helicopter"` (category `vehicle`) to pass when only a `"sedan"` appeared in the text. Fixed by matching synonyms only by exact `object_type`. Caught by `test_invalid_model_json_and_hallucination_rejected`.
+2. **SQLi payload routed to alerts intent (`skyguard/query.py`)**: Substring check `"alert" in ql` matched `DROP TABLE alerts` inside a truck search query. Fixed with whole-word regex `\balerts?\b` skipped when an object filter is present. Caught by `test_sql_injection_string_stays_inert`.
+3. **Bandit B608 warnings (`skyguard/store.py`)**: Dynamic SQL assembly for optional filter clauses and `IN (...)` triggered 2 Medium warnings despite using `?` parameters. Refactored to completely static parameterised SQL with `(? IS NULL OR ...)` and explicit `if/elif` sort branches -> `0` Bandit findings.
+4. **Metric mismatch for replayed telemetry (`app.py`)**: `Rejected Telemetry` counted only `telemetry.accepted = 0` rows (`2`) instead of `telemetry_rejected` alerts (`3`), because replayed `T021` kept its original accepted row intact to preserve foreign-key integrity. Fixed to count `telemetry_rejected` alerts so the metric matches the alert list (`3`). Caught by Streamlit `AppTest`.
+5. **Python 3.13 `datetime.utcnow()` deprecation**: Replaced with `datetime.now(timezone.utc)`.
+
+## 8. Limitations & Remaining Risks
+- **No user authentication**: Reviewers can open the app directly with no login. Not suitable for real private security feeds without auth and RBAC.
+- **Temporary storage on free hosting**: Streamlit Community Cloud filesystem is ephemeral; session SQLite databases reset when containers restart.
+- **App sleep & shared quota**: Free hosting sleeps after inactivity, and the global daily Gemini cap is shared across all visitors in-process.
+- **Simulated drone data & link auth**: Frame descriptions are synthetic text (no real video/CV), and HMAC-SHA256 simulates link authentication rather than real hardware/radio cryptography (e.g. mTLS + signed boot + MAVLink signing).
+- **Live Gemini evaluation pending**: Requires the owner's free Google AI Studio API key.
+- **Unpatched transitive advisory**: `pillow==13.0.0` (`CVE-2026-137940`, no fix available yet; mitigated by no image uploads).
+
+## 9. Scaling Beyond the Prototype
+- Replace per-session SQLite with **PostgreSQL** (with row-level security, proper migrations, and encrypted backups).
+- Add **OIDC authentication** and per-property tenant isolation.
+- Move ingestion behind a **authenticated message queue** (TLS + per-drone asymmetric keys/hardware TPM).
+- Replace in-memory rate limits with **Redis** counters across workers.
+- Add **real vision inference** (edge detector sending structured facts + cropped evidence thumbnails to encrypted object storage) while keeping SkyGuard's deterministic Python alert engine in charge.

@@ -1,0 +1,262 @@
+[
+  {
+    "frame_id": "F001",
+    "objects": [
+      "person"
+    ],
+    "alert_rules": [
+      "night_presence",
+      "loitering"
+    ]
+  },
+  {
+    "frame_id": "F002",
+    "objects": [
+      "person"
+    ],
+    "alert_rules": [
+      "night_presence",
+      "loitering"
+    ]
+  },
+  {
+    "frame_id": "F003",
+    "objects": [
+      "person"
+    ],
+    "alert_rules": [
+      "night_presence",
+      "loitering"
+    ]
+  },
+  {
+    "frame_id": "F004",
+    "objects": [],
+    "alert_rules": []
+  },
+  {
+    "frame_id": "F005",
+    "objects": [
+      "van"
+    ],
+    "alert_rules": [
+      "night_vehicle"
+    ]
+  },
+  {
+    "frame_id": "F006",
+    "objects": [
+      "van"
+    ],
+    "alert_rules": []
+  },
+  {
+    "frame_id": "F007",
+    "objects": [
+      "van"
+    ],
+    "alert_rules": []
+  },
+  {
+    "frame_id": "F008",
+    "objects": [],
+    "alert_rules": []
+  },
+  {
+    "frame_id": "F009",
+    "objects": [],
+    "alert_rules": []
+  },
+  {
+    "frame_id": "F010",
+    "objects": [],
+    "alert_rules": []
+  },
+  {
+    "frame_id": "F011",
+    "objects": [
+      "sedan"
+    ],
+    "alert_rules": []
+  },
+  {
+    "frame_id": "F012",
+    "objects": [
+      "truck"
+    ],
+    "alert_rules": [
+      "repeat_entry"
+    ]
+  },
+  {
+    "frame_id": "F013",
+    "objects": [
+      "truck"
+    ],
+    "alert_rules": []
+  },
+  {
+    "frame_id": "F014",
+    "objects": [
+      "truck"
+    ],
+    "alert_rules": []
+  },
+  {
+    "frame_id": "F015",
+    "objects": [
+      "sedan"
+    ],
+    "alert_rules": []
+  },
+  {
+    "frame_id": "F016",
+    "objects": [
+      "truck"
+    ],
+    "alert_rules": []
+  },
+  {
+    "frame_id": "F017",
+    "objects": [],
+    "alert_rules": []
+  },
+  {
+    "frame_id": "F018",
+    "objects": [
+      "person",
+      "crate"
+    ],
+    "alert_rules": []
+  },
+  {
+    "frame_id": "F019",
+    "objects": [
+      "forklift",
+      "pallet"
+    ],
+    "alert_rules": []
+  },
+  {
+    "frame_id": "F020",
+    "objects": [
+      "dog"
+    ],
+    "alert_rules": []
+  },
+  {
+    "frame_id": "F021",
+    "objects": [
+      "bicycle"
+    ],
+    "alert_rules": []
+  },
+  {
+    "frame_id": "F022",
+    "objects": [
+      "package"
+    ],
+    "alert_rules": []
+  },
+  {
+    "frame_id": "F023",
+    "objects": [],
+    "alert_rules": [
+      "altitude"
+    ]
+  },
+  {
+    "frame_id": "F024",
+    "objects": [
+      "sedan"
+    ],
+    "alert_rules": []
+  },
+  {
+    "frame_id": "F025",
+    "objects": [
+      "truck"
+    ],
+    "alert_rules": [
+      "repeat_entry"
+    ]
+  },
+  {
+    "frame_id": "F026",
+    "objects": [
+      "truck"
+    ],
+    "alert_rules": []
+  },
+  {
+    "frame_id": "F027",
+    "objects": [
+      "person"
+    ],
+    "alert_rules": [
+      "telemetry_lost"
+    ]
+  },
+  {
+    "frame_id": "F028",
+    "objects": [
+      "person"
+    ],
+    "alert_rules": [
+      "restricted_zone"
+    ]
+  },
+  {
+    "frame_id": "F029",
+    "objects": [
+      "person"
+    ],
+    "alert_rules": [
+      "restricted_zone"
+    ]
+  },
+  {
+    "frame_id": "F030",
+    "objects": [],
+    "alert_rules": [
+      "telemetry_lost"
+    ]
+  },
+  {
+    "frame_id": "F031",
+    "objects": [
+      "truck"
+    ],
+    "alert_rules": []
+  },
+  {
+    "frame_id": "F032",
+    "objects": [],
+    "alert_rules": []
+  },
+  {
+    "frame_id": "F033",
+    "objects": [
+      "person",
+      "backpack"
+    ],
+    "alert_rules": [
+      "restricted_zone"
+    ]
+  },
+  {
+    "frame_id": "F034",
+    "objects": [],
+    "alert_rules": []
+  },
+  {
+    "frame_id": "F035",
+    "objects": [],
+    "alert_rules": []
+  },
+  {
+    "frame_id": "F036",
+    "objects": [],
+    "alert_rules": []
+  }
+]

@@ -1,0 +1,21 @@
+# SkyGuard Development Log
+
+Tracks major decisions, failures, and fixes during the build.
+
+## 2026-12-31 — Build Start & Setup
+- **Decision**: Use Python 3.13.15 in `.venv` (Python 3.11+ required; 3.13 is installed with full wheel support for Streamlit and Pydantic).
+- **Decision**: Confirm `gemini-3.8-flash` (default) and `gemini-3.5-flash-lite` (backup) are free-tier eligible via Google AI Studio documentation search. Free-tier inputs may be used by Google to improve products.
+- **Decision**: Skip `python-dotenv` and load `.env` directly with stdlib code in `skyguard/config.py` to keep the dependency list minimal.
+- **Failure & Fix**: First `pip install` inside sandbox failed with DNS resolution error for `pypi.org`; retried with network access and installed `streamlit==1.69.0`, `google-genai==3.12.0`, `pydantic==2.14.4`, `pytest==9.2.0`, `bandit==1.9.4`, `pip-audit==2.10.1`.
+- **Verification**: Checked Streamlit 1.69.0 config keys (`enableXsrfProtection`, `enableCORS`, `showErrorDetails`, `toolbarMode`, `theme.*`) and confirmed `google-genai` 3.12.0 `HttpOptions.timeout` is in **milliseconds** (`15000` for 15 s).
+
+## 2026-12-31 — Implementation & Testing Fixes
+- **Decision**: Store generated per-session SQLite files and rotating audit logs under `runtime/` (excluded by `.gitignore`).
+- **Decision**: Add `pytest.ini` (`pythonpath = .`) so bare `pytest` works identically to `python -m pytest`.
+- **Failure & Fix**: `test_invalid_model_json_and_hallucination_rejected` caught a real bug in `check_detection_supported_by_text` (`skyguard/extract.py`): matching synonyms by `det.category == key` allowed hallucinated `"helicopter"` (`vehicle`) to pass when only `"sedan"` was in the frame text. Fixed to match by `obj == key` only.
+- **Failure & Fix**: `test_sql_injection_string_stays_inert` caught overly broad `"alert" in ql` routing in `skyguard/query.py` (`DROP TABLE alerts` routed a truck question to alerts). Fixed with `\balerts?\b` skipped when an object keyword is present.
+- **Failure & Fix**: `bandit` flagged 2 Medium B608 warnings in `skyguard/store.py` (dynamic filter clause assembly and `IN (...)` placeholders) and 1 Low B101 warning (`assert` in `skyguard/query.py`). Refactored `store.py` to completely static parameterised SQL and removed the `assert`. Result: `bandit -r app.py skyguard evaluate.py -l` reports **0 issues at all severities**.
+- **Failure & Fix**: `pip-audit` reported `pillow==13.0.0` `CVE-2026-137940` (transitive dependency of `streamlit==1.69.0`) with **no fix version available**. Recorded transparently in `docs/SECURITY.md`; mitigated because SkyGuard accepts zero image uploads.
+- **Failure & Fix**: Streamlit `AppTest` caught `Rejected Telemetry` metric showing `2` instead of `3` (because replayed `T021` kept `accepted=1` in the `telemetry` table to preserve foreign keys). Fixed `app.py` to count `telemetry_rejected` alerts (`3`), matching the alerts list.
+- **Failure & Fix**: Replaced deprecated `datetime.utcnow()` calls in `skyguard/store.py` and `skyguard/pipeline.py` with `datetime.now(timezone.utc)`.
+- **Unfinished (needs user account)**: Live Gemini evaluation (`python evaluate.py --use-gemini`) and GitHub / Streamlit Community Cloud deployment require user's `GEMINI_API_KEY`, GitHub repo, and cloud account.

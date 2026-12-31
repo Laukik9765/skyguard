@@ -1,0 +1,92 @@
+[
+  {
+    "frame_id": "P001",
+    "objects": [
+      "person"
+    ],
+    "alert_rules": [
+      "night_presence"
+    ]
+  },
+  {
+    "frame_id": "P002",
+    "objects": [
+      "truck"
+    ],
+    "alert_rules": []
+  },
+  {
+    "frame_id": "P003",
+    "objects": [],
+    "alert_rules": []
+  },
+  {
+    "frame_id": "P004",
+    "objects": [
+      "truck"
+    ],
+    "alert_rules": []
+  },
+  {
+    "frame_id": "P005",
+    "objects": [
+      "forklift",
+      "pallet"
+    ],
+    "alert_rules": []
+  },
+  {
+    "frame_id": "P006",
+    "objects": [
+      "package"
+    ],
+    "alert_rules": []
+  },
+  {
+    "frame_id": "P007",
+    "objects": [
+      "dog"
+    ],
+    "alert_rules": []
+  },
+  {
+    "frame_id": "P008",
+    "objects": [
+      "bicycle"
+    ],
+    "alert_rules": []
+  },
+  {
+    "frame_id": "P009",
+    "objects": [
+      "person"
+    ],
+    "alert_rules": [
+      "restricted_zone"
+    ]
+  },
+  {
+    "frame_id": "P010",
+    "objects": [
+      "person"
+    ],
+    "alert_rules": []
+  },
+  {
+    "frame_id": "P011",
+    "objects": [
+      "car"
+    ],
+    "alert_rules": []
+  },
+  {
+    "frame_id": "P012",
+    "objects": [
+      "person",
+      "backpack"
+    ],
+    "alert_rules": [
+      "restricted_zone"
+    ]
+  }
+]
